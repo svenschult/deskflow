@@ -43,7 +43,7 @@ class Overview(QWidget):
         intro.setSpacing(Space.xxs)
         date_text = format_date(today, "dddd, d. MMMM yyyy")
         intro.addWidget(label(date_text, "muted"))
-        intro.addWidget(label("Hallo, Alex!", "heading", wrap=True))
+        intro.addWidget(label("Hallo, Sven!", "heading", wrap=True))
         self.summary = label("", "muted", wrap=True)
         intro.addWidget(self.summary)
         layout.addWidget(hero)

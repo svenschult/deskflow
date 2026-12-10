@@ -245,8 +245,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.notifications)
 
         self.profile = QToolButton()
-        self.profile.setText("Alex")
-        self.profile.setAccessibleName("Profil von Alex")
+        self.profile.setText("Sven")
+        self.profile.setAccessibleName("Profil von Sven")
         self.profile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.profile.setMinimumHeight(Size.button)
         self.profile.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)

@@ -29,7 +29,7 @@ py -3.13 -m venv .venv
 - **Strg + K** setzt den Fokus in die globale Suche. Sie findet Bereiche und fiktive Einträge. Ein Treffer öffnet den zugehörigen Bereich.
 - Über das Seitensymbol klappst du die Navigation ein oder aus. Schaltflächen bleiben auch im kompakten Modus per Tastatur erreichbar.
 - Wähle **Erstellen**, gib einen Titel für eine Beispielaufgabe oder ein Beispielticket ein und bestätige den Dialog. Über das Glockensymbol lässt sich die Bestätigung später in derselben Sitzung erneut ansehen. Beim Beenden verfallen die erstellten Einträge und Benachrichtigungen.
-- Im Profilmenü **Alex** und in den **Einstellungen** kannst du das Farbschema wechseln und Animationen vollständig abschalten. Fenstergeometrie, Seitenleistenmodus und Darstellungseinstellungen werden lokal gespeichert.
+- Im Profilmenü **Sven** und in den **Einstellungen** kannst du das Farbschema wechseln und Animationen vollständig abschalten. Fenstergeometrie, Seitenleistenmodus und Darstellungseinstellungen werden lokal gespeichert.
 
 ## Fahrplan
 

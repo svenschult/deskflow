@@ -74,7 +74,9 @@ def window(application: QApplication, settings: QSettings) -> Iterator[MainWindo
 def test_overview_displays_german_date_and_metrics(window: MainWindow) -> None:
     content = window.stack.currentWidget()
     labels = [label.text() for label in content.findChildren(QLabel)]
-    assert "Hallo, Alex!" in labels
+    assert "Hallo, Sven!" in labels
+    assert window.profile.text() == "Sven"
+    assert window.profile.accessibleName() == "Profil von Sven"
     assert "Freitag, 11. Dezember 2026" in labels
     assert "Wochenplanung" in labels
     assert "Antwortvorlage überarbeiten" in labels
