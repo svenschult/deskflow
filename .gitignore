@@ -1,0 +1,83 @@
+# Lokale Entwicklungsrichtlinien und Werkzeuge
+AGENTS.md
+.codex/
+.agents/
+.vscode/
+.idea/
+
+# Virtuelle Python-Umgebungen
+.venv*/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.conda/
+conda-meta/
+.pixi/
+.python-version
+
+# Bytecode, Pakete und Build-Artefakte
+__pycache__/
+*.py[codz]
+*$py.class
+*.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+wheels/
+MANIFEST
+.installed.cfg
+docs/_build/
+
+# Tests, Analyse und Protokolle
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyre/
+.pytype/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.log
+logs/
+
+# Zugangsdaten, private Schlüssel und lokale Konfiguration
+.env
+.env.*
+.envrc
+.pypirc
+.netrc
+.npmrc
+credentials/
+secrets/
+.aws/
+credentials*.json
+token*.json
+client_secret*.json
+service_account*.json
+service-account*.json
+secrets.toml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Anwendungsdaten und lokale SQLite-Dateien samt Begleitdateien
+/data/
+/local/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Lokale Windows-Dateien
+Thumbs.db
+Desktop.ini
