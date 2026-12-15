@@ -68,7 +68,7 @@ Die Korrektur betraf den einmaligen Aufnahmeablauf für die Veröffentlichung. D
 - Auch bei Ausnahmen das Fenster in einem `finally`-Block schließen und laufende Datenbankzugriffe vor der Bereinigung beenden. Nur das eindeutig zugeordnete temporäre Testverzeichnis bereinigen.
 - Verzögerten Start und Abbruch unter Windows mit fiktiven Daten testen. Dabei prüfen, dass keine Aufnahme vor der Freigabe entsteht und sich die temporären Dateien anschließend entfernen lassen.
 
-# Entwicklungsziel 0.3.0
+# Version 0.3.0
 
 ## Navigation und Farbschema
 
@@ -109,3 +109,7 @@ Das Backend war ein dem Hauptfenster zugeordnetes Top-Level-Fenster. Unter Windo
 Beide Fenster sind nun unabhängig. Die Rückkehr entfernt den minimierten Zustand und aktiviert das vorhandene Fenster ohne Seitenwechsel. Bis zum Abschluss des asynchronen Widerrufs verhindert die Fensterreferenz ein zweites Öffnen. Bei Abmeldung oder Programmende entfällt die Aktivierung.
 
 Die Regressionstests prüfen die bisherige Ansicht, die persönliche Sitzung und die erneute Freigabe getrennt. Im nativen Windows-Lauf wurde zusätzlich geprüft, dass das wiederhergestellte Fenster nach Rückkehr und Fensterschließung aktiv ist.
+
+## Versionskontrolle bei der Bereitstellung
+
+Beim Update auf 0.3.0 meldete der Status-Endpunkt Erfolg, obwohl im laufenden Container und im neu gebauten Abbild noch 0.2.0 stand. Auf dem Gast enthielt die übertragene Paketdatei bereits 0.3.0. Das Archiv setzte ihren Änderungszeitpunkt auf null und die Dateigröße blieb gleich. Auch ein erster Build ohne Cache brachte keine Änderung. Nach Aktualisierung des Zeitstempels, erneutem Build und gezieltem Austausch des API-Containers war die Version korrekt. Eine Wiederverwendung des Build-Kontexts ist plausibel. Der genaue interne Mechanismus wurde nicht nachgewiesen. Künftig Quellstand, Abbild und laufenden Container getrennt vergleichen.

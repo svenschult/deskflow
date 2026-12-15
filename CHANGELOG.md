@@ -1,9 +1,8 @@
 # Änderungsprotokoll
 
-## 0.3.0 in Entwicklung (unveröffentlicht)
+## Version 0.3.0 (Vorabversion vom 16. Dezember 2026)
 
 - [DF-003](KNOWN_ISSUES.md#df-003) behoben. Die Rückkehr aus dem Backend aktiviert den bisherigen Arbeitsbereich und sperrt den administrativen Zugang. Die persönliche Sitzung bleibt bestehen.
-
 - Gemeinsames Glasdesign, neues Programmsymbol und drei gespeicherte Navigationsmodi eingeführt.
 - Administration aus dem persönlichen Bereich in ein separates Backend mit eigener Anmeldung verlegt. Sitzungen können dort widerrufen werden.
 - Servermigration `0002` ergänzt getrennte Passwortprüfwerte und befristete administrative Freigaben. Vor dem Serverstart die [Installation](docs/INSTALLATION.md) beachten.
@@ -18,7 +17,7 @@
 
 ### Geändert
 
-- Die Projektübersicht und die Abbildungen sind in der zentralen README zusammengeführt. Die Paketversion bleibt 0.2.0.
+- Die Projektübersicht und die Abbildungen sind in der zentralen README zusammengeführt. Die Paketversion wurde auf 0.3.0 angehoben.
 
 ### Behoben
 

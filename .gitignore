@@ -86,3 +86,28 @@ compose.override.yaml
 # Lokale Windows-Dateien
 Thumbs.db
 Desktop.ini
+
+# Serverbetrieb, private Zertifikate, Sicherungen und virtuelle Datenträger
+*.crt
+*.cer
+*.der
+*.ppk
+id_rsa
+id_ed25519
+id_ecdsa
+*.backup
+*.bak
+*.sql
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow2
+*.ova
+.vagrant/
+backups/
+private/

@@ -19,23 +19,24 @@ Die [Architektur](ARCHITECTURE.md) trennt den Desktop-Client vom Server. Das [Si
 
 ## 5. Entwicklungsfahrplan
 
-Die folgenden Versionen sind Planungsziele. Die Paketversion bleibt bis zu einer eigenen Versionsänderung bei 0.2.0.
+Aktuelle Paketversion ist 0.3.0. Die nachfolgenden Versionen sind Planungsziele.
 
 ### Version 0.3.0 - Mehrbenutzerarchitektur
 
-Status: Unveröffentlichter Entwicklungsstand. Die Paketversion bleibt 0.2.0.
+Version 0.3.0 ist eine Entwicklungsversion für den Testbetrieb.
 
 Zum Entwicklungsstand gehören die gemeinsame Glasoberfläche, drei Navigationsmodi und das separat geschützte Backend. Die Kontenverwaltung bleibt von der für 0.4.0 geplanten Personalverwaltung getrennt.
 
 Der Arbeitsstand unterstützt einen vom Einzelplatz getrennten Serverbetrieb mit Konten, Rollen, Profilen, Sitzungen und Sicherheitsereignissen. PostgreSQL, lokale HTTP-Kommunikation, Zertifikatsprüfung und Windows-Anmeldeinformationsspeicher wurden geprüft. Das [Ubuntu-Labor](DEPLOYMENT.md) ist eingerichtet und der HTTPS- und Wiederherstellungstest mit fiktiven Konten abgeschlossen. Tests der WebSocket- und Dateirechte folgen mit den jeweiligen Modulen.
 
-#### Nächste Entwicklungssitzung
+#### Offene Betriebsaufgaben
 
-1. Nach der abgeschlossenen Ersteinrichtung die persönliche Backend-Freigabe und den Windows-Anmeldespeicher am Lab-Server interaktiv prüfen.
-2. Ubuntu im Wartungsfenster neu starten und den automatischen Wiederanlauf prüfen.
-3. Zertifikatserneuerung, Sicherung außerhalb der VM und Wiederanlauf nach vollständigem Ausfall erproben.
-4. Abschließende Sicherheits- und Integrationsprüfungen dokumentieren.
-5. Version 0.3.0 erst nach gesonderter Freigabe anheben und veröffentlichen.
+1. Automatische Zertifikatserneuerung einrichten und testen.
+2. Externe verschlüsselte Datensicherungen mit geregelter Aufbewahrung einrichten.
+3. Wiederherstellung nach vollständigem VM-Verlust erproben.
+4. Server weiter härten und Firewall-Konfiguration überprüfen.
+5. Vor produktiver Nutzung eine unabhängige Sicherheitsprüfung durchführen.
+6. Persönlichen Desktop-Ablauf mit dem Windows-Anmeldespeicher am Lab-Server abschließend prüfen.
 
 **Freigabebedingung für gemeinsame Mitarbeiterdaten** ist ein getesteter Mehrbenutzerbetrieb mit serverseitiger Rechteprüfung, Datenschutzkonzept, Wiederherstellung und nachgewiesenem Rechteentzug. Bis dahin ausschließlich fiktive Daten verwenden.
 

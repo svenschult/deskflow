@@ -44,7 +44,7 @@ Vor einer Veröffentlichung die Bilder auf abgeschnittene Texte, private Angaben
 
 Zusätzlich wird der Übergang von Revision 0001 auf 0002 mit einem vorhandenen Testkonto geprüft. Die neuen Tests decken Passworttrennung, fehlende und abgelaufene Freigaben, Sitzungsbindung, Drosselung, Widerruf, Wiederherstellung, Navigationsmodi, Programmsymbole und das separate Backend-Fenster ab.
 
-## Ergebnisse des Entwicklungsstands
+## Ergebnisse für 0.3.0
 
 | Prüfung | Ergebnis |
 | --- | --- |
@@ -74,7 +74,7 @@ Der [Bereitstellungsablauf](DEPLOYMENT.md) wurde mit Docker und Compose ausgefü
 | Verbindungsverlust | Nach Stopp des Testproxys meldete der Client einen Verbindungsfehler und behielt die HTTPS-Adresse. |
 | Wiederherstellung | Zwei Konten und fünf Rollen wiederhergestellt. Konten, Mitgliedschaften, Rollen, Systemeinstellungen, Ereignisse, Backend-Prüfwerte und Migrationsstand stimmten überein. Zwei vorbereitete Sitzungen wurden nicht übernommen. Die Anwendungsrolle konnte Konten lesen und die Alembic-Version nicht ändern. |
 
-Offen bleiben der persönliche interaktive Durchlauf im Windows-Desktop, der Wiederanlauf nach einem vollständigen Gastneustart und die Wiederherstellung bei Verlust der VM. Die Prüfung mit dem Windows-Client verwendete die Transportklasse ohne Bedienung der grafischen Oberfläche.
+Nach einer lesbaren Sicherung wurde Ubuntu kontrolliert neu gestartet. PostgreSQL, API und Nginx starteten automatisch. Die Clusterkennung, die Prüfsumme des logischen Datenbestands und die Anzahl aktiver Systemadministratoren blieben erhalten. Die Paketversion wurde im Windows-Projekt und im laufenden API-Container geprüft. Offen bleiben der persönliche interaktive Desktop-Durchlauf und die Wiederherstellung bei Verlust der VM. Die Prüfung mit dem Windows-Client verwendete die Transportklasse ohne Bedienung der grafischen Oberfläche.
 
 ## Grenzen
 

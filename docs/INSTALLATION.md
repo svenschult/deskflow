@@ -8,7 +8,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m deskflow
 ```
 
-PySide6 (ab 6.8 bis unter 7) wird über das Projekt installiert. SQLite gehört zur Python-Standardbibliothek. Ein Server, Docker und Google-Zugangsdaten sind für 0.2.0 nicht erforderlich.
+PySide6 (ab 6.8 bis unter 7) wird über das Projekt installiert. SQLite gehört zur Python-Standardbibliothek. Ein Server, Docker und Google-Zugangsdaten sind für den Einzelplatzbetrieb mit 0.3.0 nicht erforderlich.
 
 ## Erster Start im Einzelplatzbetrieb
 

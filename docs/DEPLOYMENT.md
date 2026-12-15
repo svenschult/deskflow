@@ -18,6 +18,18 @@ Vor einer Aktualisierung eine Sicherung anlegen und ein Wartungsfenster vereinba
 
 `install.sh` prüft Host und Adresse, erzeugt beim ersten Lauf Schlüssel und Passwörter und baut ein Python-3.13-Abbild mit der Abhängigkeitsgruppe `server`. Bei laufender API sichert es PostgreSQL und stoppt die Anwendungsdienste vor der Migration. Bei einem Fehler den Zustand prüfen, keine Volumes löschen und das private Verzeichnis nicht neu erzeugen. Das Skript startet die Dienste nach erfolgreicher Migration. Die Daten bleiben im Volume `deskflow_pgdata`. Die Compose-Datei im Repository-Hauptverzeichnis dient ausschließlich der separaten Windows-Entwicklung.
 
+### Versionskontrolle für 0.3.0
+
+Nach der Übertragung im Gast als root unter `/opt/deskflow/app/deployment` den Quellstand, das Abbild und den laufenden API-Container prüfen. Alle drei Ausgaben müssen dieselbe Paketversion zeigen.
+
+```bash
+grep '^version =' ../pyproject.toml
+docker run --rm --network none --read-only --entrypoint grep deskflow-api:lab '^version =' /srv/pyproject.toml
+docker compose exec -T api grep '^version =' pyproject.toml
+```
+
+Bei einer Abweichung die Freigabe aussetzen. Erst die Quelldateien kontrollieren. Bei veraltetem Build-Kontext im Wartungsfenster den Zeitstempel betroffener Dateien mit `touch` aktualisieren und `docker compose build --no-cache api` ausführen. Nach erfolgreicher Abbildprüfung mit `docker compose up --no-deps --force-recreate -d --wait api` nur die API erneuern. Danach Version, Datenbestand und `bash status.sh` erneut prüfen.
+
 ## Erstes Konto und Client
 
 Einmalig in einer persönlichen PowerShell mit interaktivem Terminal ausführen.

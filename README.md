@@ -6,7 +6,7 @@ DeskFlow ist eine deutschsprachige Windows-Anwendung für persönliche Organisat
 
 ## Aktueller Entwicklungsstand
 
-Die veröffentlichte Version und die Paketversion sind 0.2.0. Der Arbeitsstand für 0.3.0 enthält den ersten Serverbetrieb. Die folgenden Beschreibungen und Screenshots beziehen sich auf diesen unveröffentlichten Stand. Für die Erprobung sind ausschließlich fiktive Daten vorgesehen.
+DeskFlow 0.3.0 ist eine Vorabversion für Entwicklung und Tests mit fiktiven Daten. Sie umfasst den lokalen Einzelplatz und den optionalen Mehrbenutzerbetrieb. Eine Freigabe für den produktiven Unternehmenseinsatz steht aus.
 
 ## Implementierte Funktionen
 
