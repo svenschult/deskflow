@@ -45,6 +45,14 @@ HTTP ist für lokale Entwicklung auf Loopback beschränkt. Der Client folgt kein
 
 Keine Passwörter, Token, Datenbankadressen mit Zugangsdaten oder fachlichen Inhalte protokollieren. Die Startbefehle deaktivieren Uvicorn-Zugriffsprotokolle, damit Suchbegriffe nicht in URLs protokolliert werden. Reverse-Proxys müssen dieselbe Vorgabe erfüllen. Lokale Konfiguration, Schlüssel und Datenbanken bleiben außerhalb von Git.
 
+## Sicherheitsgrenzen des Ubuntu-Labors
+
+Die [Laborinstallation](DEPLOYMENT.md) erzeugt zufällige Kennwörter für PostgreSQL, Migration und Laufzeit im Gast. Das Verzeichnis `/opt/deskflow/private` ist nur root zugänglich (0700). Schlüssel und PostgreSQL-Kennwort haben Modus 0600. Die beiden Kennwortdateien für den jeweiligen Python-Prozess und die Datenbankinitialisierung verwenden 0640. Die Container erhalten einzelne schreibgeschützte Bind-Mounts. Der private CA-Schlüssel verbleibt im Gast. Nur das öffentliche CA-Zertifikat wird über SSH für den Client übernommen. Windows erhält keinen globalen Vertrauenseintrag.
+
+Die CA gilt 730 Tage, Dienstzertifikate jeweils 180 Tage. Erneuerung und Austausch sind manuell zu planen. Bei kompromittiertem Gast auch die CA ersetzen. Der Vagrant-Zugang mit sudo und die Integrität des Windows-Kontos sind Vertrauensvoraussetzungen. UFW war bei der Prüfung inaktiv. Die Begrenzung auf den Host hängt von VirtualBox-NAT und den Loopback-Bindungen ab. SSH erlaubt Schlüsselanmeldung, keine direkte Root- oder Passwortanmeldung.
+
+API und Proxy verwenden schreibgeschützte Dateisysteme ohne Linux-Capabilities. Kein Dienst erhält den Docker-Socket. Nginx protokolliert keine Zugriffe und begrenzt Anfragen auf 128 KiB. Die API wertet keine weitergereichten Client-IP-Header aus. Die quellbezogene Anmeldedrosselung kann dadurch mehrere Nutzer des Proxys gemeinsam betreffen.
+
 ## Aufbewahrung und Löschung
 
 | Daten | Umgesetzte Regel | Vor produktiver Nutzung |

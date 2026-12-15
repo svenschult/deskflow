@@ -2,11 +2,12 @@
 
 ## 0.3.0 in Entwicklung (unveröffentlicht)
 
+- [DF-003](KNOWN_ISSUES.md#df-003) behoben. Die Rückkehr aus dem Backend aktiviert den bisherigen Arbeitsbereich und sperrt den administrativen Zugang. Die persönliche Sitzung bleibt bestehen.
+
 - Gemeinsames Glasdesign, neues Programmsymbol und drei gespeicherte Navigationsmodi eingeführt.
 - Administration aus dem persönlichen Bereich in ein separates Backend mit eigener Anmeldung verlegt. Sitzungen können dort widerrufen werden.
 - Servermigration `0002` ergänzt getrennte Passwortprüfwerte und befristete administrative Freigaben. Vor dem Serverstart die [Installation](docs/INSTALLATION.md) beachten.
-
-Die Veröffentlichung steht noch aus. Die [nächste Entwicklungssitzung](docs/project_plan.md) umfasst die virtuelle Ubuntu-Testumgebung und die abschließenden Betriebsprüfungen.
+- [Ubuntu-Labor](docs/DEPLOYMENT.md) mit Nginx, FastAPI und PostgreSQL 18 bereitgestellt. Zertifikatsprüfung, getrennte Datenbankrollen, Sicherung und Wiederherstellung im Testbetrieb geprüft.
 
 ### Hinzugefügt
 

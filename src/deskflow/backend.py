@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QResizeEvent
+from PySide6.QtGui import QCloseEvent, QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -234,7 +234,8 @@ class Tiles(QWidget):
 
 class BackendWindow(QMainWindow):
     def __init__(self, host: QMainWindow, client: Client, rights: list[str]) -> None:
-        super().__init__(host, Qt.WindowType.Window)
+        # Ein unabhängiges Fenster kann unter Windows hinter den Arbeitsbereich treten.
+        super().__init__()
         self.host = host
         self.client = client
         self.rights = rights
@@ -258,8 +259,9 @@ class BackendWindow(QMainWindow):
         top.addWidget(button(self, "Backend", self.home, "home"))
         self.message = label("", "muted", wrap=True)
         top.addWidget(self.message, 1)
-        top.addWidget(button(self, "Sperren", self.close, "lock", True))
-        top.addWidget(button(self, "Schließen", self.close, "close"))
+        top.addWidget(button(self, "Sperren", self.close, "lock"))
+        self.back = button(self, "Zurück zum Arbeitsbereich", self.close, "back", True)
+        top.addWidget(self.back)
         layout.addWidget(bar)
         self.loading = LoadingBar(self.motion)
         self.loading.set_loading(False)
@@ -352,28 +354,51 @@ class BackendWindow(QMainWindow):
         dialog.deleteLater()
 
     def logout(self) -> None:
-        self.close()
         self.host.logout()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() != Qt.Key.Key_Escape:
+            super().keyPressEvent(event)
+            return
+        if self.worker.busy or any(d.isVisible() for d in self.findChildren(QDialog)):
+            return
+        if self.page.widget().property("unsaved"):
+            self.message.setText(
+                "Ungespeicherte Änderungen. Zum Verlassen die Zurück-Schaltfläche verwenden."
+            )
+            return
+        self.close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if not self.locked:
             self.locked = True
             self.timer.stop()
             self.limit.stop()
-            self.host.backend = None
-            self.host.message.setText("Backend gesperrt.")
+            self.host.message.setText(
+                "Backend lokal gesperrt. Freigabe wird widerrufen …"
+            )
             for dialog in self.findChildren(QDialog):
                 dialog.reject()
             self.centralWidget().hide()
+            if self.host.user and not self.host.leaving:
+                self.host.setWindowState(
+                    self.host.windowState() & ~Qt.WindowState.WindowMinimized
+                )
+                self.host.show()
+                self.host.raise_()
+                self.host.activateWindow()
             if not self.worker.busy:
                 self.revoke()
         super().closeEvent(event)
 
     def revoke(self) -> None:
         def done(_: dict, error: ClientError | None) -> None:
-            if error and self.host.user:
+            self.host.backend = None
+            if self.host.user and not self.host.leaving:
                 self.host.message.setText(
                     "Backend lokal gesperrt. Serverbestätigung fehlt."
+                    if error
+                    else "Backend gesperrt."
                 )
             self.deleteLater()
 
@@ -401,6 +426,15 @@ class BackendWindow(QMainWindow):
         hours = QSpinBox()
         hours.setRange(1, 8)
         hours.setValue(data["hours"])
+
+        def changed() -> None:
+            page.setProperty(
+                "unsaved",
+                title.text() != data["title"] or hours.value() != data["hours"],
+            )
+
+        title.textChanged.connect(changed)
+        hours.valueChanged.connect(changed)
         hours.setAccessibleName("Sitzungsdauer in Stunden")
         body.addWidget(label("Sitzungsdauer in Stunden", "section"))
         body.addWidget(hours)

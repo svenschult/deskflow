@@ -22,6 +22,8 @@ Fehlt ein gespeicherter Eintrag, prüfe zuerst den Demonstrationsmodus. Für ein
 
 ## Verbindung einrichten
 
+Für DeskFlow-Lab zuerst den [Client mit dem öffentlichen CA-Zertifikat starten](DEPLOYMENT.md). Im Mehrbenutzerbetrieb `https://127.0.0.1:8443` verwenden. Die nachfolgenden Hinweise zur lokalen HTTP-Adresse betreffen die direkte Entwicklung ohne VM.
+
 1. Im Einzelplatz unter **Einstellungen** die Schaltfläche **Einzelplatzbetrieb und Server einrichten** wählen.
 2. **Mehrbenutzerbetrieb** auswählen, die Adresse prüfen und **Verbindung testen** wählen. Der Test fragt den Status ab und überträgt keine lokalen Einträge.
 3. **Übernehmen** wählen. Der Wechsel schließt das lokale Fenster. Am Anmeldefenster die Adresse kontrollieren und nur bei einem vertrauenswürdigen Server Zugangsdaten eingeben.
@@ -35,7 +37,9 @@ Unter **Einstellungen** mit **Mein Profil** Anzeigenamen oder E-Mail-Adresse än
 
 ## Konten verwalten
 
-Als Systemadministrator **Backend** öffnen. Beim ersten Mal das persönliche Passwort bestätigen und ein anderes Administratorpasswort mit mindestens 15 Zeichen festlegen. Danach genügt innerhalb der persönlichen Sitzung das Administratorpasswort. Unter **Sicherheit** lässt es sich ändern. **Sperren** und **Schließen** beenden die Freigabe. Der persönliche Arbeitsbereich bleibt geöffnet.
+Als Systemadministrator **Backend** öffnen. Beim ersten Mal das persönliche Passwort bestätigen und ein anderes Administratorpasswort mit mindestens 15 Zeichen festlegen. Danach genügt innerhalb der persönlichen Sitzung das Administratorpasswort. Unter **Sicherheit** lässt es sich ändern. **Zurück zum Arbeitsbereich**, **Sperren** und das Schließen über die Titelleiste führen zur zuletzt geöffneten persönlichen Ansicht zurück. Die Anmeldung bleibt bestehen. Für das nächste Öffnen ist das Administratorpasswort erneut erforderlich.
+
+**Escape** verlässt das Backend, wenn keine Anfrage läuft und keine ungespeicherten Rollen- oder Serveränderungen vorliegen. Bei einem offenen Dialog wirkt Escape zunächst auf den Dialog. Vor dem ausdrücklichen Schließen Änderungen speichern. Fehlt bei der Rückkehr die Serverbestätigung, ist das Fenster lokal gesperrt. Die Freigabe kann bis zum serverseitigen Ablauf gültig bleiben.
 
 **Benutzer- und Mitarbeiterverwaltung** auswählen. Mit **Sitzungen widerrufen** lässt sich das ausgewählte Konto auf allen Geräten abmelden. Nach Benutzername oder Anzeigename suchen und die Liste nach Rolle oder Aktivstatus filtern. Die Tabelle zeigt das Erstellungsdatum und die letzte Anmeldung in der lokalen Zeitzone.
 

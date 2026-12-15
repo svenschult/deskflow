@@ -1,0 +1,14 @@
+services:
+  db:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql
+        tmpfs:
+          size: 536870912
+      - ./pg_hba.conf:/etc/deskflow.hba:ro
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ../../private/rootpw:/run/rootpw:ro
+      - ../../private/owner:/run/owner:ro
+      - ../../private/runtime:/run/runtime:ro
+      - ../../private/db.key:/run/db.key:ro
+      - ../../private/db.crt:/run/db.crt:ro

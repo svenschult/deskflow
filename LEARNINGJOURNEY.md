@@ -95,3 +95,17 @@ Für den Windows-Test benötigte das PostgreSQL-Programm Leserechte am temporär
 Ein Verlauf direkt am Hauptfenster veränderte die von Qt gemeldete Palettenfarbe. Das Hauptfenster verwendet deshalb die Grundfarbe und die Inhaltsflächen tragen die Verläufe. Im automatischen Modus liegt die Navigation über dem Inhalt. Der Test für schnelle Mausbewegungen stellt zuerst einen definierten Ausgangszustand her, da der Mauszeiger beim Start bereits über der Leiste stehen kann.
 
 Ein Sperraufruf konnte ein Ereignis schreiben, obwohl die Freigabe bereits entfernt war. Der Server prüft jetzt die Freigabe in derselben Transaktion wie Löschung und Protokolleintrag. Der Regressionstest wiederholt den Sperraufruf und erwartet beim zweiten Mal HTTP 403.
+
+## Bereitstellung im Ubuntu-Labor
+
+Der Vagrant-Befehl war im laufenden Windows-Prozess nicht über PATH erreichbar. Der Aufruf über den vollständigen Programmpfad mit VAGRANT_CWD erreichte die vorhandene VM. Der Vagrant-Benutzer hatte keinen direkten Zugriff auf den Docker-Socket. Die Verwaltung erfolgt im Gast über sudo, ohne zusätzliche Gruppenmitgliedschaft.
+
+Eine reine Statusabfrage im Gast prüft die Portweiterleitung und das Windows-Vertrauen nicht. Deshalb wurden die Verbindung mit der richtigen CA und die Ablehnung einer fremden CA sowie eines unpassenden Hostnamens vom Host aus geprüft. Eine getrennte Testinstanz verhinderte, dass ein fiktives Administratorkonto die persönliche Ersteinrichtung belegt. Bei der Wiederherstellung wurden persistente Inhalte verglichen und zwei vorbereitete Sitzungen ausdrücklich ausgeschlossen.
+
+## DF-003: Rückkehr aus dem Administratorfenster
+
+Das Backend war ein dem Hauptfenster zugeordnetes Top-Level-Fenster. Unter Windows bleibt ein solches Fenster vor seinem Besitzer. Die Schaltfläche **Backend** führte lediglich zur Kachelübersicht. Beim Schließen stieß die Anwendung die Sperrung an, stellte aber weder ein minimiertes Hauptfenster wieder her noch forderte sie dessen Aktivierung an.
+
+Beide Fenster sind nun unabhängig. Die Rückkehr entfernt den minimierten Zustand und aktiviert das vorhandene Fenster ohne Seitenwechsel. Bis zum Abschluss des asynchronen Widerrufs verhindert die Fensterreferenz ein zweites Öffnen. Bei Abmeldung oder Programmende entfällt die Aktivierung.
+
+Die Regressionstests prüfen die bisherige Ansicht, die persönliche Sitzung und die erneute Freigabe getrennt. Im nativen Windows-Lauf wurde zusätzlich geprüft, dass das wiederhergestellte Fenster nach Rückkehr und Fensterschließung aktiv ist.

@@ -40,7 +40,9 @@ def confirm(parent: QWidget, text: str) -> bool:
     cancel = dialog.addButton("Abbrechen", QMessageBox.ButtonRole.RejectRole)
     dialog.setDefaultButton(cancel)
     dialog.exec()
-    return dialog.clickedButton() == yes
+    accepted = dialog.clickedButton() == yes
+    dialog.deleteLater()
+    return accepted
 
 
 def field(title: str, value: str = "", secret: bool = False) -> QLineEdit:
@@ -275,6 +277,7 @@ class RolePage(QWidget):
         body.addWidget(self.save)
         self.role.currentTextChanged.connect(self.render)
         self.render()
+        self.list.itemChanged.connect(lambda: self.setProperty("unsaved", True))
 
     def render(self) -> None:
         self.list.clear()
@@ -293,6 +296,7 @@ class RolePage(QWidget):
             )
             if name == ADMIN or right in self.data["base"] + self.data["system"]:
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+        self.setProperty("unsaved", False)
 
     def submit(self) -> None:
         if not confirm(

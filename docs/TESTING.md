@@ -13,7 +13,7 @@ Im Projektverzeichnis mit Python 3.13 ausführen. Die Serverabhängigkeiten sind
 git diff --check
 ```
 
-Der Ausgangsstand enthielt 48 erfolgreiche Tests. Die aktuelle Suite enthält 59 Tests. Ohne `DESKFLOW_TEST_URL` laufen die Servertests mit isoliertem SQLite als Testersatz. Dieses Ergebnis belegt keine PostgreSQL-Kompatibilität. Bei Berechtigungsproblemen im allgemeinen Windows-Temp-Verzeichnis für Pytest einen neuen, leeren Unterordner im ignorierten Verzeichnis `local` als `--basetemp` angeben. Pytest kann den Inhalt eines bestehenden Basisverzeichnisses entfernen.
+Der Ausgangsstand enthielt 59 erfolgreiche Tests. Die aktuelle Suite enthält 63 Tests. Ohne `DESKFLOW_TEST_URL` laufen die Servertests mit isoliertem SQLite als Testersatz. Dieses Ergebnis belegt keine PostgreSQL-Kompatibilität. Bei Berechtigungsproblemen im allgemeinen Windows-Temp-Verzeichnis für Pytest einen neuen, leeren Unterordner im ignorierten Verzeichnis `local` als `--basetemp` angeben. Pytest kann den Inhalt eines bestehenden Basisverzeichnisses entfernen.
 
 | Datei | Umfang |
 | --- | --- |
@@ -48,8 +48,8 @@ Zusätzlich wird der Übergang von Revision 0001 auf 0002 mit einem vorhandenen 
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Vor Änderungen | 48 Tests bestanden |
-| Vollständige lokale Suite | 59 Tests bestanden, einschließlich der beiden Starttests und der Regressionen für DF-001 und DF-002 |
+| Vor Änderungen | 59 Tests bestanden |
+| Vollständige lokale Suite | 63 Tests bestanden, einschließlich der beiden Starttests und der Regressionen für DF-001 und DF-002 |
 | PostgreSQL 18 unter Windows | 16 Servertests erneut bestanden. Beide Alembic-Läufe erfolgreich. Uvicorn, Status, Anmeldung, Konten, Rollen und Abmeldung über HTTP geprüft. |
 | HTTPS-Client (früherer Prüflauf) | Ein isolierter lokaler HTTPS-Test mit kurzlebigem Zertifikat wurde ohne explizites Vertrauen abgewiesen. Mit dem Testzertifikat in der Prozesskonfiguration gelang die Statusabfrage. |
 | Portfolio | 13 Aufnahmen mit fiktiven Daten erstellt und visuell geprüft |
@@ -57,18 +57,24 @@ Zusätzlich wird der Übergang von Revision 0001 auf 0002 mit einem vorhandenen 
 | Windows-Anmeldeinformationsspeicher (früherer Prüflauf) | Der Client speicherte mit simuliertem HTTP-Transport einen zufälligen Testwert unter einem eigenen Namen im echten Windows-Speicher. Lesen und Entfernen bei Abmeldung wurden verifiziert. |
 | Code und Dokumentation | Ruff-Prüfung, Formatprüfung, Paketabhängigkeiten und Git-Differenzprüfung bestanden. Interne Verweise und externe Dokumentationslinks wurden geprüft. |
 
-Die 16 Servertests sind in den 59 Tests enthalten. Die Wiederholung mit PostgreSQL ist ein zusätzlicher Prüflauf. Docker war nicht verfügbar. Ein Test der Compose-Laufzeit und eine Bereitstellung unter Linux stehen aus.
+Die 16 Servertests sind in den 63 Tests enthalten. Die Wiederholung mit PostgreSQL ist ein zusätzlicher Prüflauf.
 
-## Offene Prüfungen vor der Veröffentlichung von 0.3.0
+## Regression DF-003
 
-Der [Entwicklungsfahrplan](project_plan.md) beschreibt den noch ausstehenden Aufbau der virtuellen Testumgebung. Die bisherigen Einzelprüfungen ersetzen keinen durchgängigen Test des Windows-Clients mit dem Ubuntu-Server.
+Sieben Fälle in `test_backend_window` liefen zusätzlich mit dem nativen Windows-Qt-Plugin und simulierten API-Antworten. Geprüft wurden Fensterschließung, Rückkehrschaltfläche, Escape, ungespeicherte Eingaben, Zeitablauf, Abmeldung und fehlende Serverbestätigung. Die Tests kontrollieren auch wiederholtes Öffnen, den Erhalt der Ansicht und die Aktivierung nach Minimierung. Der serverseitige Widerruf wurde gesondert mit PostgreSQL geprüft. Die zusätzliche Ausführung erhöht die Zahl der unterschiedlichen Tests nicht.
 
-| Prüfbereich | Erwartetes Ergebnis |
+## Ubuntu-Labor unter VirtualBox
+
+Der [Bereitstellungsablauf](DEPLOYMENT.md) wurde mit Docker und Compose ausgeführt. Die zweite Installation behielt die PostgreSQL-Clusterkennung bei. Die Datenbankverbindung der laufenden API verwendete TLS 1.3. Nach der persönlichen Ersteinrichtung wurde ein aktives Administratorkonto gezählt und ein Archiv mit Modus 0600 angelegt. Wiederhergestellt wurden ausschließlich fiktive Daten. Der Proxy war der einzige Dienst mit einer Portbindung. Die Container liefen ohne privilegierten Modus. Die Serverabhängigkeiten bestanden pip check.
+
+| Prüfung | Ergebnis |
 | --- | --- |
-| Bereitstellung | Nach einem Neustart sind FastAPI und PostgreSQL mit dem vorgesehenen Schema verfügbar. Der Zugriff bleibt auf die vorgesehenen Dienste und Konten beschränkt. |
-| TLS und Sitzungen | Der Client akzeptiert die gültige Zertifikatskette und lehnt falsche Hostnamen sowie unbekannte Aussteller ab. Bei Verbindungsverlust bleiben die Betriebsarten getrennt. |
-| Sicherung und Wiederherstellung | In einer getrennten Umgebung stimmen Testkonten, Rollen und Konfiguration mit dem Sicherungsstand überein. Bereits widerrufene Sitzungen dürfen nach der Wiederherstellung keinen Zugriff ermöglichen. |
-| Abschlussprüfung | Einzelplatzbetrieb, Anmeldung, Rechteentzug und Schutz des letzten Administrators bestehen die erneuten Prüfungen. Ergebnisse und offene Abweichungen sind dokumentiert. |
+| Windows-Transport | Der originale DeskFlow-Client erreichte den Status über 127.0.0.1 und localhost. Eine unbekannte CA, eine fremde Labor-CA und ein abweichender Hostname wurden abgewiesen. |
+| Isolierter Testbetrieb | Anmeldung, zusätzliches Administratorpasswort, Anlage eines zweiten Kontos, Abruf von fünf Rollen, Sperrung, Ablehnung ohne Freigabe, falsches Backend-Passwort, erneute Freigabe und Abmeldung erfolgreich. Der Test verwendete einen flüchtigen Anmeldespeicher. |
+| Verbindungsverlust | Nach Stopp des Testproxys meldete der Client einen Verbindungsfehler und behielt die HTTPS-Adresse. |
+| Wiederherstellung | Zwei Konten und fünf Rollen wiederhergestellt. Konten, Mitgliedschaften, Rollen, Systemeinstellungen, Ereignisse, Backend-Prüfwerte und Migrationsstand stimmten überein. Zwei vorbereitete Sitzungen wurden nicht übernommen. Die Anwendungsrolle konnte Konten lesen und die Alembic-Version nicht ändern. |
+
+Offen bleiben der persönliche interaktive Durchlauf im Windows-Desktop, der Wiederanlauf nach einem vollständigen Gastneustart und die Wiederherstellung bei Verlust der VM. Die Prüfung mit dem Windows-Client verwendete die Transportklasse ohne Bedienung der grafischen Oberfläche.
 
 ## Grenzen
 

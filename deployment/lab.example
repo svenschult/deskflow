@@ -1,0 +1,2 @@
+# Nur für den aktuellen Windows-Prozess. Pfad zum öffentlichen CA-Zertifikat.
+DESKFLOW_CA_FILE=local/deskflow-lab.crt

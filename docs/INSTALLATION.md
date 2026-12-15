@@ -20,6 +20,10 @@ Vor einem Versionswechsel DeskFlow schließen und das lokale Datenverzeichnis ge
 
 Weitere Hinweise stehen im [Benutzerhandbuch](USER_MANUAL.md) und in der [Testdokumentation](TESTING.md).
 
+## Virtueller Ubuntu-Server
+
+Für die vorhandene VM die [Bereitstellungsanleitung](DEPLOYMENT.md) verwenden. Sie umfasst den HTTPS-Zugang, die Ersteinrichtung und das Wiederherstellungsverfahren. Eine zusätzliche Windows-Datenbank ist dafür nicht erforderlich.
+
 ## Lokale Serverentwicklung unter Windows
 
 Alle folgenden Befehle im Projektverzeichnis ausführen. Für die Serverinstallation und Tests die vorhandene virtuelle Umgebung ergänzen.
@@ -76,7 +80,7 @@ Server anhalten, Sicherung prüfen und mit den oben gesetzten Datenbankvariablen
 
 Bei vergessenem Administratorpasswort an einer geschützten Serverkonsole mit Datenbankzugriff `.\.venv\Scripts\python.exe -m deskflow.server.recover` ausführen. Das aktive Administratorkonto, sein reguläres Passwort und zweimal das neue Administratorpasswort eingeben. Ein ausstehender Erstpasswortwechsel muss vorher abgeschlossen sein. Alle Sitzungen dieses Kontos enden.
 
-## Späterer Betrieb unter Linux und Windows
+## Manueller Betrieb ohne Container
 
 Die Servermodule benötigen keine laufende Qt-Oberfläche. Unter Linux mit Python 3.13 nach Bereitstellung der geschützten Datenbankkonfiguration im Projektverzeichnis ausführen.
 
@@ -88,7 +92,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m uvicorn deskflow.server.api:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
-Für externen Zugriff zuerst einen geprüften TLS-Endpunkt mit passendem Hostnamen und vollständiger Zertifikatskette vorsehen. Der interne Prozess bleibt an localhost gebunden. Bei interner Zertifizierungsstelle verweist `DESKFLOW_CA_FILE` im Client auf das vertrauenswürdige PEM-Bündel. Keine Zertifikatsprüfung deaktivieren. Die Bereitstellung unter Linux und der produktive TLS-Betrieb sind noch nicht verifiziert.
+Für externen Zugriff zuerst einen geprüften TLS-Endpunkt mit passendem Hostnamen und vollständiger Zertifikatskette vorsehen. Der interne Prozess bleibt an localhost gebunden. Bei interner Zertifizierungsstelle verweist `DESKFLOW_CA_FILE` im Client auf das vertrauenswürdige PEM-Bündel. Keine Zertifikatsprüfung deaktivieren. Der manuelle Betrieb ohne Container unter Linux und der produktive TLS-Betrieb sind nicht verifiziert.
 
 ## Abhängigkeiten
 

@@ -48,6 +48,12 @@ Auf dem Server validiert `forms.py` Eingaben. `api.py` verbindet Endpunkte mit T
 
 `remote.py` verwaltet die persönliche Sitzung. `backend.py` öffnet ein eigenes Fenster mit einem abgeleiteten Client. Nur dieser sendet den zusätzlichen Header `X-DeskFlow-Backend`. Die Kacheln verwenden die vom Server gelieferten Rechte. `server/backend.py` prüft die Freigabe für Verwaltungszugriffe auf Konten, Rollen, Servereinstellungen und Protokolle.
 
+## Lokale Serverbereitstellung
+
+Im [Ubuntu-Labor](DEPLOYMENT.md) verbindet sich HTTPX über die VirtualBox-NAT-Weiterleitung mit Nginx. Dieser terminiert HTTPS und baut eine zweite TLS-Verbindung zum internen Namen `api` auf. Uvicorn läuft als UID 10001. Psycopg prüft das PostgreSQL-Zertifikat für `db` mit `verify-full`. Nur der Proxy hat Zugang zum Eingangsnetz. API und PostgreSQL verwenden ein internes Compose-Netz ohne veröffentlichte Ports.
+
+Ein separater Migrationscontainer startet Alembic mit der Eigentümerrolle. Die Anwendungsrolle erhält Datenzugriff und Sequenznutzung ohne Schemaerstellung und ohne Zugriff auf die Alembic-Versionstabelle. Die Verwaltungswerkzeuge für Sicherungen verwenden den lokalen PostgreSQL-Socket im Datenbankcontainer.
+
 ## REST-Schnittstelle
 
 Alle Pfade beginnen mit `/api/v1`. Geschützte Aufrufe verwenden das Schema `Authorization: Bearer`. JSON-Antworten sollen nicht zwischengespeichert werden.

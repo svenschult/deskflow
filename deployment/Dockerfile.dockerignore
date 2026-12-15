@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!alembic.ini
+!deployment/run.py
+!server_migrations/**/*.py
+!src/deskflow/__init__.py
+!src/deskflow/permissions.py
+!src/deskflow/server/*.py

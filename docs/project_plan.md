@@ -27,23 +27,15 @@ Status: Unveröffentlichter Entwicklungsstand. Die Paketversion bleibt 0.2.0.
 
 Zum Entwicklungsstand gehören die gemeinsame Glasoberfläche, drei Navigationsmodi und das separat geschützte Backend. Die Kontenverwaltung bleibt von der für 0.4.0 geplanten Personalverwaltung getrennt.
 
-Der Arbeitsstand unterstützt einen vom Einzelplatz getrennten Serverbetrieb mit Konten, Rollen, Profilen, Sitzungen und Sicherheitsereignissen. PostgreSQL, lokale HTTP-Kommunikation, Zertifikatsprüfung und Windows-Anmeldeinformationsspeicher wurden geprüft. Vor der Freigabe stehen die Compose-Prüfung und das Zusammenspiel des Windows-Clients mit einem vollständigen TLS-Server aus. Tests der WebSocket- und Dateirechte folgen mit den jeweiligen Modulen.
+Der Arbeitsstand unterstützt einen vom Einzelplatz getrennten Serverbetrieb mit Konten, Rollen, Profilen, Sitzungen und Sicherheitsereignissen. PostgreSQL, lokale HTTP-Kommunikation, Zertifikatsprüfung und Windows-Anmeldeinformationsspeicher wurden geprüft. Das [Ubuntu-Labor](DEPLOYMENT.md) ist eingerichtet und der HTTPS- und Wiederherstellungstest mit fiktiven Konten abgeschlossen. Tests der WebSocket- und Dateirechte folgen mit den jeweiligen Modulen.
 
 #### Nächste Entwicklungssitzung
 
-Die folgenden Arbeitsschritte sind offen. Ziel ist eine reproduzierbare Prüfung des Mehrbenutzerbetriebs zwischen Windows und Ubuntu Server.
-
-1. Eine isolierte virtuelle Maschine für die Testumgebung einrichten.
-2. Ubuntu Server installieren und den verwendeten Versionsstand dokumentieren.
-3. Netzwerk und SSH für den Zugriff aus dem Testnetz konfigurieren.
-4. Den Linux-Server absichern und die erforderlichen Zugriffsrechte prüfen.
-5. Docker und Docker Compose installieren und die Compose-Konfiguration überprüfen.
-6. FastAPI und PostgreSQL bereitstellen, Migrationen ausführen und fiktive Testkonten einrichten.
-7. Die Windows-Desktopanwendung mit dem virtuellen Server verbinden.
-8. Die durchgängige TLS-Kommunikation einschließlich Zertifikatsprüfung und Ablehnung ungültiger Zertifikate testen.
-9. Eine Datensicherung erstellen, in einer getrennten Umgebung wiederherstellen und Datenbestand sowie Berechtigungen vergleichen.
-10. Abschließende Sicherheits- und Integrationsprüfungen durchführen und die Ergebnisse in der [Testdokumentation](TESTING.md) festhalten.
-11. Erst nach bestandenen Prüfungen und gesonderter Freigabe die Paketversion anheben und Version 0.3.0 offiziell veröffentlichen.
+1. Nach der abgeschlossenen Ersteinrichtung die persönliche Backend-Freigabe und den Windows-Anmeldespeicher am Lab-Server interaktiv prüfen.
+2. Ubuntu im Wartungsfenster neu starten und den automatischen Wiederanlauf prüfen.
+3. Zertifikatserneuerung, Sicherung außerhalb der VM und Wiederanlauf nach vollständigem Ausfall erproben.
+4. Abschließende Sicherheits- und Integrationsprüfungen dokumentieren.
+5. Version 0.3.0 erst nach gesonderter Freigabe anheben und veröffentlichen.
 
 **Freigabebedingung für gemeinsame Mitarbeiterdaten** ist ein getesteter Mehrbenutzerbetrieb mit serverseitiger Rechteprüfung, Datenschutzkonzept, Wiederherstellung und nachgewiesenem Rechteentzug. Bis dahin ausschließlich fiktive Daten verwenden.
 

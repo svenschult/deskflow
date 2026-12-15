@@ -80,7 +80,7 @@ Pytest prüft Desktop und Server. Ein gesonderter Prüflauf startet einen tempor
 
 ## Entwicklungsfahrplan
 
-Für 0.3.0 steht als Nächstes der Betrieb mit einem virtuellen Ubuntu-Server an. Vor der Veröffentlichung sind die Verbindung vom Windows-Client über TLS, die Wiederherstellung aus einer Sicherung und die abschließenden Sicherheits- und Integrationsprüfungen vorgesehen. Der [Projektplan](docs/project_plan.md) beschreibt die nächste Entwicklungssitzung und die späteren Versionsziele.
+Der Server läuft im [lokalen Ubuntu-Labor](docs/DEPLOYMENT.md). Die TLS-Verbindung des Windows-Clients und die Wiederherstellung mit Testdaten wurden geprüft. Der [Projektplan](docs/project_plan.md) beschreibt die ausstehenden Betriebsprüfungen und späteren Versionsziele.
 
 ## Sicherheit und Datenschutz
 

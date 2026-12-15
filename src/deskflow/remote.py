@@ -43,6 +43,8 @@ class RemoteWindow(QMainWindow):
         self.user = {}
         self.switch = False
         self.backend = None
+        self.leaving = False
+        self.authenticating = False
         self.setWindowIcon(app_icon())
         self.colors = (
             DARK if settings.value("darstellung/dunkel", False, type=bool) else LIGHT
@@ -150,6 +152,7 @@ class RemoteWindow(QMainWindow):
         self.dispatch(lambda: self.client.login(payload), self.signed_in)
 
     def signed_in(self, user: dict) -> None:
+        self.leaving = False
         if user.get("must_change"):
             self.edit("Passwort ändern", {}, "password")
             if not self.worker.busy:
@@ -194,18 +197,30 @@ class RemoteWindow(QMainWindow):
         from .backend import BackendDialog, BackendWindow
 
         if self.backend:
+            if self.backend.locked:
+                return
+            if self.backend.isMinimized():
+                self.backend.showNormal()
             self.backend.raise_()
             self.backend.activateWindow()
             return
-        if not SYSTEM.intersection(self.user.get("permissions", ())):
+        if (
+            self.authenticating
+            or self.worker.busy
+            or self.leaving
+            or not SYSTEM.intersection(self.user.get("permissions", ()))
+        ):
             return
         action = "login" if self.user.get("backend_configured") else "setup"
         dialog = BackendDialog(self, action)
-        if not dialog.exec():
+        self.authenticating = True
+        try:
+            if not dialog.exec():
+                return
+            payload = dialog.payload
+        finally:
+            self.authenticating = False
             dialog.deleteLater()
-            return
-        payload = dialog.payload
-        dialog.deleteLater()
 
         def opened(result: tuple) -> None:
             admin, rights = result
@@ -369,6 +384,7 @@ class RemoteWindow(QMainWindow):
         self.worker.start(work, done)
 
     def logout(self, notice: str = "Abgemeldet") -> None:
+        self.leaving = True
         self.timer.stop()
         if self.backend:
             self.backend.close()
@@ -385,6 +401,7 @@ class RemoteWindow(QMainWindow):
         if self.worker.busy:
             event.ignore()
             return
+        self.leaving = True
         if self.backend:
             self.backend.close()
         if self.client.logged:

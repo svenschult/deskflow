@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from PySide6.QtCore import QSettings, QThreadPool
+from PySide6.QtCore import QSettings, Qt, QThreadPool
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -170,7 +170,9 @@ def test_desktop_session(tmp_path: Path, role: str) -> None:
     assert token not in (tmp_path / "local.ini").read_text()
 
 
-@pytest.mark.parametrize("reason", ["manual", "timeout", "logout"])
+@pytest.mark.parametrize(
+    "reason", ["manual", "timeout", "logout", "return", "escape", "offline", "dirty"]
+)
 def test_backend_window(
     tmp_path: Path, reason: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -192,18 +194,25 @@ def test_backend_window(
         "permissions": rights,
     }
     locked = []
+    unlocks = []
 
     def handle(request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        if path.endswith("/backend/login"):
+            unlocks.append("login")
+            return httpx.Response(200, json={"approval": grant, "permissions": rights})
         if path.endswith("/login"):
             return httpx.Response(200, json={"token": token})
         if path.endswith("/backend/setup"):
+            unlocks.append("setup")
             return httpx.Response(200, json={"approval": grant, "permissions": rights})
         if path.endswith("/users"):
             assert request.headers["X-DeskFlow-Backend"] == grant
             return httpx.Response(200, json={"users": []})
         if path.endswith("/backend/lock"):
             locked.append(request.headers["X-DeskFlow-Backend"] == grant)
+            if reason == "offline":
+                raise httpx.ConnectError("Testabbruch")
         else:
             assert "X-DeskFlow-Backend" not in request.headers
         return httpx.Response(200, json=user)
@@ -221,9 +230,14 @@ def test_backend_window(
     window.show()
     window.sign_in()
     wait(window)
+    window.buttons["Einstellungen"].click()
+    previous = window.page.widget()
     window.open_backend()
     wait(window)
     backend = window.backend
+    window.open_backend()
+    assert window.backend is backend and unlocks == ["setup"]
+    assert backend.parentWidget() is None
     assert backend.isWindow() and backend.isVisible() and client.approval is None
     assert window.centralWidget().isEnabled()
     tiles = backend.page.widget()
@@ -236,10 +250,32 @@ def test_backend_window(
     tiles.tiles["Benutzer- und Mitarbeiterverwaltung"].click()
     wait(backend)
     assert isinstance(backend.page.widget(), Directory)
+    if reason in ("return", "manual"):
+        window.showMinimized()
+        app.processEvents()
+    if reason == "dirty":
+        from PySide6.QtWidgets import QLineEdit
+
+        dialog = BackendDialog(backend, "password")
+        dialog.open()
+        QTest.keyClick(dialog, Qt.Key.Key_Escape)
+        assert not dialog.isVisible() and not backend.locked
+        dialog.deleteLater()
+        backend.server_settings({"title": "Demo", "hours": 2})
+        backend.page.widget().findChild(QLineEdit).setText("Neu")
+        QTest.keyClick(backend, Qt.Key.Key_Escape)
+        assert backend.isVisible() and not backend.locked
     if reason == "timeout":
         backend.timer.start(5)
     elif reason == "manual":
-        backend.close()
+        backend.windowHandle().close()
+    elif reason == "escape":
+        QTest.keyClick(backend, Qt.Key.Key_Escape)
+    elif reason != "logout":
+        assert backend.back.text() == "Zurück zum Arbeitsbereich"
+        backend.back.click()
+        window.open_backend()
+        assert unlocks == ["setup"]
     else:
         window.logout()
     for _ in range(150):
@@ -249,6 +285,26 @@ def test_backend_window(
     assert window.backend is None
     if reason != "logout":
         assert locked == [True] and window.user
+        assert window.isVisible() and not window.isMinimized()
+        if reason in ("return", "manual") and app.platformName() == "windows":
+            assert QTest.qWaitForWindowActive(window, 2000)
+        assert window.page.widget() is previous and client.logged and vault.values
+        assert backend.client.approval is None
+        if reason == "offline":
+            assert "Serverbestätigung fehlt" in window.message.text()
+        if reason == "return":
+            for count in (2, 3):
+                window.open_backend()
+                wait(window)
+                assert unlocks == ["setup"] + ["login"] * (count - 1)
+                current = window.backend
+                assert current.isVisible() and current is not backend
+                current.close()
+                wait(current)
+                assert window.backend is None and locked == [True] * count
         window.logout()
     wait(window)
     window.close()
+    settings.sync()
+    window.deleteLater()
+    QTest.qWait(10)

@@ -31,6 +31,7 @@ PATHS = {
     "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
     "sidebar": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     "arrow": '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+    "back": '<path d="M19 12H5m5-5-5 5 5 5"/>',
     "close": '<path d="m6 6 12 12M18 6 6 18"/>',
     "brand": '<path d="M4 5h7a7 7 0 0 1 0 14H4zm0 7h8m4-7h4m-2 7h3"/>',
 }
