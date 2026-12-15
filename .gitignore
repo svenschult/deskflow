@@ -71,6 +71,11 @@ secrets.toml
 # Anwendungsdaten und lokale SQLite-Dateien samt Begleitdateien
 /data/
 /local/
+*.dump
+*.sql.gz
+*.pgpass
+compose.override.yaml
+*.local.ini
 *.sqlite
 *.sqlite-*
 *.sqlite3

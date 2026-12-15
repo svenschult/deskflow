@@ -1,27 +1,73 @@
-# DeskFlow – Tests und Codequalität
+# Tests und Codequalität
 
-Im Projektverzeichnis nach der [Installation](INSTALLATION.md) ausführen. Die Entwicklungsabhängigkeiten umfassen Pytest und Ruff.
+## Lokaler Prüflauf
+
+Im Projektverzeichnis mit Python 3.13 ausführen. Die Serverabhängigkeiten sind für die API-Tests erforderlich.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pip install -e ".[server,dev]"
+.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
+.\.venv\Scripts\python.exe -m pip check
+git diff --check
 ```
 
-## Prüfbereiche
+Der Ausgangsstand enthielt 24 erfolgreiche Tests. Die aktuelle Suite enthält 48 Tests. Ohne `DESKFLOW_TEST_URL` laufen die Servertests mit isoliertem SQLite als Testersatz. Dieses Ergebnis belegt keine PostgreSQL-Kompatibilität. Bei Berechtigungsproblemen im allgemeinen Windows-Temp-Verzeichnis für Pytest einen neuen, leeren Unterordner im ignorierten Verzeichnis `local` als `--basetemp` angeben. Pytest kann den Inhalt eines bestehenden Basisverzeichnisses entfernen.
 
-| Datei | Erwartetes Verhalten |
+| Datei | Umfang |
 | --- | --- |
-| `tests/test_database.py` | Daten überstehen Neustarts und Migrationen. Fehler setzen die Transaktion zurück. Neuere Schemata bleiben unverändert. Externe IDs bleiben je Konto und Sammlung getrennt. |
-| `tests/test_deskflow.py` | Anwendung startet mit Testdaten. Aufgaben, Termine, Suche, Demo, Darstellung und Übergänge funktionieren. Alle 16 Ziele sind registriert. Die sechs neuen Seiten zeigen „In Planung“ und scrollen bei kleiner Fensterhöhe in den sichtbaren Bereich. |
+| `tests/test_database.py` | Lokale Migrationen, Rücknahme fehlgeschlagener Änderungen, Neustart, Validierung und Trennung externer IDs |
+| `tests/test_deskflow.py` | Programmstart, Wechsel beider Betriebsarten, Aufgaben, Kalender, Suche, Demo, Ressourcenfreigabe, Farbschemata, Navigation und Animationen |
+| `tests/test_remote.py` | Simulierter Anmeldespeicher und HTTP-Transport, Anmeldung, Abmeldung, Rollenansichten, Einstellungen, Adressen, Trennung der Server und Verbindungsfehler |
+| `tests/test_server.py` | Authentifizierung, Fehlversuche, individuelle Salts, Sitzungsablauf, Sperrung, Passwortwechsel, Rollen, Objektregeln, Konfiguration und Transaktionen |
 
-## Ergänzende manuelle Prüfung
+## PostgreSQL und HTTP
 
-1. Im Demonstrationsmodus das Fenster verkleinern. Mit Mausrad und Tastatur bis zu Dokumente navigieren und die Einstellungen öffnen.
-2. In beiden Farbschemata die Seitenleiste einklappen. Symbole, Fokus und Beschriftungen prüfen.
-3. Animationen während eines Übergangs ausschalten. Der Zielzustand soll sofort sichtbar sein.
+Der separate Windows-Prüflauf benötigt eine vollständige PostgreSQL-18-Binärdistribution mit `initdb.exe`, `pg_ctl.exe` und `postgres.exe` unter `local/pg18/bin` sowie den zugehörigen Bibliotheken und Datenverzeichnissen. Für die Entwicklung wurde das Windows-amd64-Testpaket von Zonky in Version 18.7.0 verwendet. Die Binärdateien sind nicht Bestandteil des Repositorys.
 
-## Geplante Prüfungen
+```powershell
+.\.venv\Scripts\python.exe tools/check_postgres.py
+```
 
-Nur fiktive Daten und simulierte API-Antworten verwenden. Für Google fehlendes Netz, widerrufene Zustimmung und doppelte Synchronisation prüfen. Vor Mehrbenutzerbetrieb die [Zugriffsregeln](SECURITY.md) mit erlaubten und abgelehnten Anfragen testen, einschließlich laufender Chats und alter Dateilinks nach Rechteentzug.
+Das Hilfsprogramm initialisiert einen kurzlebigen Cluster mit Zufallspasswort, SCRAM und Loopback-Bindung. Es erstellt ausschließlich die Testdatenbank `deskflow_test`, führt Alembic zweimal bis zum aktuellen Stand aus und wiederholt die neun Servertests dort. Der Testclient nutzt pro Fall eine zurückgerollte äußere Transaktion. Anschließend starten ein echtes Administratorkonto mit fiktiven Werten und ein lokaler Uvicorn-Prozess den HTTP-Prüflauf. Der Client prüft Status, Anmeldung, Konten, Rollen und Abmeldung mit einem flüchtigen Ersatz für den Anmeldespeicher. Zum Schluss werden die eigenen Prozesse beendet und der temporäre Cluster entfernt.
+
+## Portfolio und manuelle Prüfungen
+
+```powershell
+.\.venv\Scripts\python.exe tools/screenshots.py
+```
+
+Das Werkzeug erzeugt die acht Abbildungen unter `docs` neu. Es verwendet eine eigene INI-Datei, eine isolierte SQLite-Datenbank und fiktive Serverantworten. Vor der Aufnahme prüft es den geladenen Demozustand. Nach dem Schließen wartet es auf den Qt-Threadpool.
+
+Vor einer Veröffentlichung die Bilder auf abgeschnittene Texte, private Angaben und Farbabweichungen prüfen. Den [Rollentest](USER_MANUAL.md) mit fiktiven Konten durchführen. Zusätzlich die vollständige Verbindung vom Windows-Client zum TLS-Server, die Compose-Umgebung und die Wiederherstellung aus Sicherungen überprüfen.
+
+## Ergebnisse des Entwicklungsstands
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Vor Änderungen | 24 Tests bestanden |
+| Vollständige lokale Suite | 48 Tests bestanden, einschließlich der beiden Starttests und der Regressionen für DF-001 und DF-002 |
+| PostgreSQL 18 unter Windows | Neun Servertests erneut bestanden. Beide Alembic-Läufe erfolgreich. Uvicorn, Status, Anmeldung, Konten, Rollen und Abmeldung über HTTP geprüft. |
+| HTTPS-Client | Ein isolierter lokaler HTTPS-Test mit kurzlebigem Zertifikat wurde ohne explizites Vertrauen abgewiesen. Mit dem Testzertifikat in der Prozesskonfiguration gelang die Statusabfrage. |
+| Portfolio | Acht Aufnahmen mit fiktiven Daten erstellt und visuell geprüft |
+| Gleichzeitige Administratoränderungen | Zwei Administratoren versuchten über HTTP gleichzeitig, das eigene Konto zu deaktivieren. PostgreSQL übernahm eine Änderung. Die andere Anfrage erhielt 409. Genau ein aktives Konto blieb erhalten. |
+| Windows-Anmeldeinformationsspeicher | Der Client speicherte mit simuliertem HTTP-Transport einen zufälligen Testwert unter einem eigenen Namen im echten Windows-Speicher. Lesen und Entfernen bei Abmeldung wurden verifiziert. |
+| Code und Dokumentation | Ruff-Prüfung, Formatprüfung, Paketabhängigkeiten und Git-Differenzprüfung bestanden. Interne Verweise und externe Dokumentationslinks wurden geprüft. |
+
+Die neun Servertests sind in den 48 Tests enthalten. Die Wiederholung mit PostgreSQL ist ein zusätzlicher Prüflauf. Docker war nicht verfügbar. Ein Test der Compose-Laufzeit und eine Bereitstellung unter Linux stehen aus.
+
+## Offene Prüfungen vor der Veröffentlichung von 0.3.0
+
+Der [Entwicklungsfahrplan](project_plan.md) beschreibt den noch ausstehenden Aufbau der virtuellen Testumgebung. Die bisherigen Einzelprüfungen ersetzen keinen durchgängigen Test des Windows-Clients mit dem Ubuntu-Server.
+
+| Prüfbereich | Erwartetes Ergebnis |
+| --- | --- |
+| Bereitstellung | Nach einem Neustart sind FastAPI und PostgreSQL mit dem vorgesehenen Schema verfügbar. Der Zugriff bleibt auf die vorgesehenen Dienste und Konten beschränkt. |
+| TLS und Sitzungen | Der Client akzeptiert die gültige Zertifikatskette und lehnt falsche Hostnamen sowie unbekannte Aussteller ab. Bei Verbindungsverlust bleiben die Betriebsarten getrennt. |
+| Sicherung und Wiederherstellung | In einer getrennten Umgebung stimmen Testkonten, Rollen und Konfiguration mit dem Sicherungsstand überein. Bereits widerrufene Sitzungen dürfen nach der Wiederherstellung keinen Zugriff ermöglichen. |
+| Abschlussprüfung | Einzelplatzbetrieb, Anmeldung, Rechteentzug und Schutz des letzten Administrators bestehen die erneuten Prüfungen. Ergebnisse und offene Abweichungen sind dokumentiert. |
+
+## Grenzen
+
+Die Starlette-Testbibliothek meldet eine Abkündigung für den HTTPX-Testtransport. Die fachlichen Tests für fremde Teams und Projekte prüfen ausschließlich die Berechtigungsregel für zukünftige Module. Ein Test mit echten Fachobjekten ist erst nach deren Implementierung möglich.

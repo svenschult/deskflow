@@ -1,4 +1,4 @@
-# DeskFlow – Installation und Start
+# Installation und Start
 
 Voraussetzung ist Python 3.13 unter Windows. Führe die folgenden Befehle in PowerShell im Hauptverzeichnis des Repositorys aus. Wenn dort bereits eine virtuelle Umgebung mit Python 3.13 vorhanden ist, entfällt der erste Befehl.
 
@@ -10,7 +10,7 @@ py -3.13 -m venv .venv
 
 PySide6 (ab 6.8 bis unter 7) wird über das Projekt installiert. SQLite gehört zur Python-Standardbibliothek. Ein Server, Docker und Google-Zugangsdaten sind für 0.2.0 nicht erforderlich.
 
-## Erster Start
+## Erster Start im Einzelplatzbetrieb
 
 Beim ersten Start legt DeskFlow die Datei **`deskflow.sqlite3`** im lokalen Qt-Anwendungsverzeichnis an. Unter Windows ist das üblicherweise `%LOCALAPPDATA%\DeskFlow`. Aufgaben, Termine und die Einstellung für den Demonstrationsmodus bleiben nach einem Neustart erhalten. Fenstergeometrie, Seitenleistenmodus und Darstellung speichert Qt weiterhin über `QSettings`.
 
@@ -18,4 +18,84 @@ Die Terminliste verwendet die lokale Uhrzeit. DeskFlow aktualisiert das Datenban
 
 Vor einem Versionswechsel DeskFlow schließen und das lokale Datenverzeichnis geschützt sichern. Bei Startproblemen Schreibrechte und freien Speicher prüfen. Bei einem neueren Datenbankschema die passende Anwendungsversion verwenden. Die Datenbank nicht löschen.
 
-[Bedienung](USER_MANUAL.md) · [Entwicklungsumgebung](TESTING.md)
+Weitere Hinweise stehen im [Benutzerhandbuch](USER_MANUAL.md) und in der [Testdokumentation](TESTING.md).
+
+## Lokale Serverentwicklung unter Windows
+
+Alle folgenden Befehle im Projektverzeichnis ausführen. Für die Serverinstallation und Tests die vorhandene virtuelle Umgebung ergänzen.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[server,dev]"
+```
+
+### PostgreSQL mit Docker Compose
+
+Voraussetzung ist eine bereits installierte Docker-Umgebung mit Compose. Die Compose-Datei startet ausschließlich PostgreSQL 18, bindet den Port 5432 an die lokale IPv4-Loopback-Adresse und verwendet das benannte Volume `pgdata`. Bei einem ersten Start ein eigenes Datenbankpasswort wählen und in einem sicheren Speicher aufbewahren. Bei späteren Starts dasselbe Passwort verwenden. Das Passwort für die Datenbank ist unabhängig vom ersten DeskFlow-Konto.
+
+```powershell
+$env:POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'PostgreSQL-Passwort' -AsSecureString)).Password
+docker compose up -d --wait db
+```
+
+Die Vorgaben für Benutzer und Datenbank lauten jeweils `deskflow`. Die Umgebungsvariable gilt für diese PowerShell-Sitzung und ihre Kindprozesse. Keine Geheimnisse in Shell-Befehle, Protokolle oder das Repository schreiben. Zum Anhalten der Datenbank ohne Entfernen des Volumes dient `docker compose stop db`.
+
+### Bereits vorhandenes PostgreSQL
+
+Alternativ eine eigene leere Datenbank mit einem dafür vorgesehenen Konto bereitstellen. Für den lokalen Standardzugang dieselbe Passwortabfrage wie oben verwenden und den Docker-Befehl auslassen. Für abweichende Parameter hat `DESKFLOW_DATABASE_URL` Vorrang. Das Schema lautet `postgresql+psycopg://BENUTZER:PASSWORT@HOST:PORT/DATENBANK`. Sonderzeichen in den Zugangsdaten URL-kodieren. Externe Verbindungen benötigen `sslmode=verify-full` und eine passende vertrauenswürdige Zertifizierungsstelle. Die URL nur über einen geschützten Prozesskontext übergeben.
+
+### Migration und erstes Administratorkonto
+
+Vor jeder Aktualisierung eine geprüfte Sicherung erstellen. Die Migration vor dem Serverstart ausführen. Das Einrichtungsprogramm nur bei einer leeren Kontentabelle starten.
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m deskflow.server.bootstrap
+```
+
+In einer interaktiven Konsole den Benutzernamen und zweimal ein individuelles Passwort mit mindestens 15 Zeichen eingeben. Zulässig sind 3 bis 64 Zeichen aus lateinischen Buchstaben ohne Umlaute, Ziffern, Punkt, Bindestrich und Unterstrich. Namen werden kleingeschrieben. Das Programm lehnt weitere Ersteinrichtungen ab. Es gibt keine öffentliche Registrierungsroute.
+
+### Server und Desktop starten
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn deskflow.server.api:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
+```
+
+In einer zweiten PowerShell ohne Datenbankzugangsdaten den Status prüfen und den Client starten.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/status
+.\.venv\Scripts\python.exe -m deskflow
+```
+
+In den Einstellungen den Mehrbenutzerbetrieb aktivieren. Die voreingestellte Adresse ist `http://127.0.0.1:8000`. Bei einem Serverneustart die Datenbankvariablen erneut bereitstellen. Uvicorn mit Strg+C beenden.
+
+## Späterer Betrieb unter Linux und Windows
+
+Die Servermodule benötigen keine laufende Qt-Oberfläche. Unter Linux mit Python 3.13 nach Bereitstellung der geschützten Datenbankkonfiguration im Projektverzeichnis ausführen.
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -e ".[server]"
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m deskflow.server.bootstrap
+.venv/bin/python -m uvicorn deskflow.server.api:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
+```
+
+Für externen Zugriff zuerst einen geprüften TLS-Endpunkt mit passendem Hostnamen und vollständiger Zertifikatskette vorsehen. Der interne Prozess bleibt an localhost gebunden. Bei interner Zertifizierungsstelle verweist `DESKFLOW_CA_FILE` im Client auf das vertrauenswürdige PEM-Bündel. Keine Zertifikatsprüfung deaktivieren. Die Bereitstellung unter Linux und der produktive TLS-Betrieb sind noch nicht verifiziert.
+
+## Abhängigkeiten
+
+| Paket | Zweck |
+| --- | --- |
+| PySide6 | Oberfläche, Signale und Threadpool |
+| httpx | Zeitlich begrenzte HTTP-Anfragen im Client |
+| keyring | Zugriff auf den Windows-Anmeldeinformationsspeicher |
+| FastAPI und Uvicorn | REST-Endpunkte und ASGI-Server |
+| Pydantic und email-validator | Typisierte Eingaben, Feldgrenzen und optionale E-Mail-Adressen |
+| SQLAlchemy und psycopg mit Binärpaket | Parametrisierte Datenbankoperationen und PostgreSQL-Treiber ohne lokalen Compiler |
+| Alembic | Versionierte Servermigrationen |
+| argon2-cffi | Passwortbildung und Prüfung mit Argon2id |
+| Pytest und Ruff | Testausführung, Codeprüfung und Formatierung |
+
+Die Versionsgrenzen stehen in [pyproject.toml](../pyproject.toml).

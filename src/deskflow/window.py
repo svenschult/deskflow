@@ -163,6 +163,8 @@ class MainWindow(QMainWindow):
         self.overview = Overview(today or date.today(), self.motion)
         self.overview.navigate.connect(self.open_page)
         self.preferences = Preferences()
+        self.switch = False
+        self.preferences.connection.clicked.connect(self.configure_server)
         self.preferences.theme_changed.connect(self.set_dark_mode)
         self.preferences.animations_changed.connect(self.set_animations)
         self.preferences.demo_changed.connect(self.set_demo)
@@ -219,6 +221,19 @@ class MainWindow(QMainWindow):
         self.day_timer.timeout.connect(self._refresh_time)
         self.day_timer.start(60_000)
 
+    def configure_server(self) -> None:
+        from .client import DEFAULT
+        from .connection import ConnectionDialog
+
+        dialog = ConnectionDialog(
+            self, False, self.settings.value("server/url", DEFAULT), self.colors
+        )
+        if dialog.exec() and dialog.mode.currentIndex():
+            self.settings.setValue("server/url", dialog.url.text())
+            self.settings.setValue("server/aktiv", True)
+            self.switch = True
+            self.close()
+
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self._adapt_toolbar()
@@ -263,6 +278,8 @@ class MainWindow(QMainWindow):
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
         entries = QWidget()
+        entries.setObjectName("navigationEntries")
+        self.navigation_scroll.viewport().setObjectName("navigationViewport")
         buttons = QVBoxLayout(entries)
         buttons.setContentsMargins(0, 0, 0, 0)
         buttons.setSpacing(Space.xxs)

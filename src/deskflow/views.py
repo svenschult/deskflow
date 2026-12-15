@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QListWidget,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -66,6 +67,8 @@ class Preferences(QWidget):
         layout.addWidget(frame)
         frame, contents = card()
         contents.addWidget(label("Verbindungen", "section"))
+        self.connection = QPushButton("Einzelplatzbetrieb und Server einrichten")
+        contents.addWidget(self.connection)
         contents.addWidget(label("Google · Nicht verbunden", "muted"))
         layout.addWidget(frame)
         layout.addStretch()

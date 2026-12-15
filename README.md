@@ -1,34 +1,57 @@
-# 🗂️ DeskFlow
+# DeskFlow
 
-<p align="center"><strong>Helpdesk und persönliche Organisation für Windows</strong></p>
+DeskFlow ist eine deutschsprachige Windows-Anwendung für persönliche Organisation und den Aufbau eines gemeinsamen Helpdesks. Aufgaben und Termine lassen sich ohne Server verwalten. Für den Mehrbenutzerbetrieb entsteht eine getrennte Konten- und Rechteverwaltung.
 
----
+## Aktueller Entwicklungsstand
 
-# 🚀 Überblick
+Die veröffentlichte Version und die Paketversion sind 0.2.0. Der Arbeitsstand für 0.3.0 enthält den ersten Serverbetrieb. Die folgenden Beschreibungen und Screenshots beziehen sich auf diesen unveröffentlichten Stand. Für die Erprobung sind ausschließlich fiktive Daten vorgesehen.
 
-DeskFlow ist ein Portfolio-Projekt für eine deutschsprachige Windows-Desktopanwendung, die Helpdesk und persönliche Organisation verbindet. **Version 0.2.0** verwaltet lokale Aufgaben und Termine in einer SQLite-Datenbank. Der optionale Demonstrationsmodus zeigt die Oberfläche mit fiktiven Beispieldaten.
+## Implementierte Funktionen
 
-![DeskFlow 0.2.0 – Demoansicht mit fiktiven Daten](docs/uebersicht.png)
+| Bereich | Umfang |
+| --- | --- |
+| Einzelplatz | Aufgaben mit optionaler Fälligkeit anlegen, ändern, abschließen und löschen. Termine mit Beginn und Ende verwalten. |
+| Übersicht | Lokale Termine, offene und überfällige Aufgaben sowie Kennzahlen aus lokalen E-Mail- und Ticketdatensätzen anzeigen. Suche und Schnellzugriffe öffnen die zugehörigen Bereiche. |
+| Darstellung | Heller und dunkler Modus, abschaltbare Animationen, gespeicherte Fenstergröße und einklappbare Navigation. Im lokalen Demonstrationsmodus stehen fiktive Beispiele bereit. |
+| Verbindung | Betriebsart und Serveradresse auswählen, Erreichbarkeit testen, anmelden und abmelden. |
+| Serverkonto | Eigenes Profil und Passwort ändern. Der Server prüft Sitzungen und Rollen. |
+| Administration | Konten suchen, filtern, anlegen, bearbeiten, sperren und reaktivieren. Passwörter zurücksetzen, Rollen zuweisen, vorbereitete Rechte konfigurieren, Sitzungsdauer festlegen und Sicherheitsereignisse einsehen. |
 
-[Demo im dunklen Modus](docs/uebersicht-dunkel.png) · [Deutsche Funktionsübersicht](README_DE.md)
+## Geplante Funktionen
 
----
+Die zentralen Fachmodule sind Platzhalter. Lokale Aufgaben und Termine werden nicht synchronisiert. Die Bereiche Mitarbeiter, Teams, Zeiterfassung, Messenger, Projekte und Dokumente sind für spätere Versionen vorgesehen. Gleiches gilt für die vollständige Bearbeitung von Tickets, Kontakten und Kunden, die Wissensdatenbank, Auswertungen und Google-Dienste.
 
-# ✨ Funktionen
+## Technische Architektur
 
-* ✅ Aufgaben mit optionaler Fälligkeit erstellen, bearbeiten, abschließen und löschen.
-* ✅ Lokale Termine verwalten und anstehende Arbeit in der Übersicht sehen.
-* ✅ Hellen oder dunklen Modus wählen, Animationen abschalten und die Seitenleiste einklappen.
+Der Desktop startet je nach Einstellung das lokale Fenster oder die Serveranmeldung. Der lokale Datenpfad nutzt SQLite. Das Serverfenster kommuniziert über die REST-Schnittstelle mit FastAPI. Nur der Server greift auf PostgreSQL zu. Der Verlust der Verbindung löst keinen Wechsel zum Einzelplatz aus.
 
-**Neu in 0.2.0** sind sechs durchsuchbare Platzhalter für Mitarbeiter, Teams, Zeiterfassung, Messenger, Projekte und Dokumente.
+| Verzeichnis | Inhalt |
+| --- | --- |
+| `src/deskflow/` | PySide6-Oberfläche, lokaler Datenzugriff, HTTP-Client und Berechtigungskatalog |
+| `src/deskflow/server/` | API, Eingabeprüfung, Authentifizierung und zentrale Tabellen |
+| `server_migrations/` | Alembic-Migrationen für PostgreSQL |
+| `tests/` und `tools/` | Automatisierte Tests, PostgreSQL-Prüflauf und Screenshot-Erstellung |
+| `docs/` | Technische Dokumentation, Anleitungen und Abbildungen |
 
-# 🛣️ Entwicklungsfahrplan
+## Verwendete Technologien
 
-DeskFlow soll zu einer modularen Helpdesk-, Organisations-, Projekt- und Mitarbeiterplattform wachsen. Der [Projektplan mit Versionszielen](docs/project_plan.md) priorisiert Mehrbenutzerbetrieb und Rollenprüfung vor gemeinsamen Mitarbeiterdaten. Server und Google-Anbindungen sind geplant.
+Python 3.13, PySide6 und SQLite bilden den Einzelplatz. HTTPX und keyring verbinden das Windows-Programm mit dem Server. FastAPI, Uvicorn, SQLAlchemy, Psycopg, Alembic und Argon2id bilden die Serverbasis. Docker Compose ist für eine lokale PostgreSQL-Instanz optional.
 
-# ⚙️ Installation
+## Screenshots
 
-Voraussetzung ist Python 3.13 unter Windows. Führe die folgenden Befehle in PowerShell im Hauptverzeichnis des Repositorys aus. Wenn dort bereits eine virtuelle Umgebung mit Python 3.13 vorhanden ist, entfällt der erste Befehl.
+![Lokale Übersicht mit fiktiven Daten](docs/uebersicht.png)
+
+| Ansicht | Abbildung |
+| --- | --- |
+| Darstellung | [Dunkler Modus](docs/uebersicht-dunkel.png) |
+| Verbindung | [Betriebsart](docs/betriebsart.png), [Serveradresse](docs/server.png), [Anmeldung](docs/anmeldung.png) |
+| Administration | [Benutzerverwaltung](docs/benutzer.png), [Rollen und Rechte](docs/rollen.png), [Serververwaltung](docs/serververwaltung.png) |
+
+Die Aufnahmen zeigen die Anwendung mit isolierten Demodaten und simulierten Serverantworten.
+
+## Installation und Programmstart
+
+In PowerShell im Projektverzeichnis ausführen. Für den Einzelplatz genügt die folgende Installation.
 
 ```powershell
 py -3.13 -m venv .venv
@@ -36,15 +59,33 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m deskflow
 ```
 
----
+Die [Installationsanleitung](docs/INSTALLATION.md) beschreibt PostgreSQL, Migrationen, die erste Anmeldung und den Serverstart.
 
-# 📚 Dokumentation
+## Dokumentation
 
-* [Installation und Datenablage](docs/INSTALLATION.md) · [Benutzerhandbuch](docs/USER_MANUAL.md)
-* [Architektur](docs/ARCHITECTURE.md) · [Sicherheitskonzept](docs/SECURITY.md) · [Tests](docs/TESTING.md)
-* [Änderungsprotokoll](CHANGELOG.md) · [Lern- und Entwicklungsdokumentation](LEARNINGJOURNEY.md)
-* [Bekannte Fehler und geplante Behebungen](KNOWN_ISSUES.md)
+- [Benutzerhandbuch](docs/USER_MANUAL.md)
+- [Architektur und API](docs/ARCHITECTURE.md)
+- [Sicherheitskonzept](docs/SECURITY.md)
+- [Änderungsprotokoll](CHANGELOG.md)
+- [Technische Erkenntnisse](LEARNINGJOURNEY.md)
+- [Bekannte Fehler und Einschränkungen](KNOWN_ISSUES.md)
 
-## Weiterverwendung des Quellcodes
+## Qualitätssicherung
+
+Pytest prüft Desktop und Server. Ein gesonderter Prüflauf startet einen temporären PostgreSQL-Cluster und Uvicorn. Ruff prüft Code und Formatierung. Die [Testdokumentation](docs/TESTING.md) trennt simulierte und echte Integrationsprüfungen.
+
+## Entwicklungsfahrplan
+
+Für 0.3.0 steht als Nächstes der Betrieb mit einem virtuellen Ubuntu-Server an. Vor der Veröffentlichung sind die Verbindung vom Windows-Client über TLS, die Wiederherstellung aus einer Sicherung und die abschließenden Sicherheits- und Integrationsprüfungen vorgesehen. Der [Projektplan](docs/project_plan.md) beschreibt die nächste Entwicklungssitzung und die späteren Versionsziele.
+
+## Sicherheit und Datenschutz
+
+Serverkonten und lokale Daten bleiben getrennt. Externe Serveradressen erfordern HTTPS. Zugangsdaten, Datenbanken und persönliche Inhalte gehören nicht in die Versionsverwaltung. Eine unabhängige Sicherheits- oder Datenschutzprüfung steht aus.
+
+## Urheberrecht und Nutzungshinweise
 
 Für die Weiterverwendung des Quellcodes von DeskFlow wird derzeit keine Lizenz erteilt.
+
+## Autor
+
+[svenschult](https://github.com/svenschult)

@@ -6,18 +6,16 @@ DeskFlow verbindet persönlichen Arbeitsalltag und Helpdesk mit Projekt- und Mit
 
 ## 2. Technologie
 
-Windows, Python 3.13, PySide6 und SQLite bilden die lokale Basis. Für den Server sind PostgreSQL, REST und WebSocket vorgesehen. FastAPI und Docker sind Optionen.
+Windows, Python 3.13, PySide6 und SQLite bilden die lokale Basis. Der Server verwendet FastAPI, REST und PostgreSQL. Docker Compose ist optional. WebSocket ist für den Messenger geplant.
 
 ## 3. Softwarearchitektur
 
-Der [Stufenplan](ARCHITECTURE.md) erhält den Desktop-Client. Das [Sicherheitskonzept](SECURITY.md) legt Rollen und Grenzen fest.
+Die [Architektur](ARCHITECTURE.md) trennt den Desktop-Client vom Server. Das [Sicherheitskonzept](SECURITY.md) legt Rollen und Grenzen fest.
 
 ## 4. Historische Entwicklungsmeilensteine
 
-- [x] 0.1.0 – Oberfläche, Navigation und fiktive Übersicht
-- [x] 0.2.0 – SQLite, Aufgaben, Termine, optionale Demo und sechs zusätzliche Navigationsziele mit Platzhaltern
-
----
+- 0.1.0: Oberfläche, Navigation und fiktive Übersicht
+- 0.2.0: SQLite, Aufgaben, Termine, optionale Demo und sechs zusätzliche Navigationsziele mit Platzhaltern
 
 ## 5. Entwicklungsfahrplan
 
@@ -25,11 +23,25 @@ Die folgenden Versionen sind Planungsziele. Die Paketversion bleibt bis zu einer
 
 ### Version 0.3.0 - Mehrbenutzerarchitektur
 
-Status: Geplant
+Status: Unveröffentlichter Entwicklungsstand. Die Paketversion bleibt 0.2.0.
 
-- [ ] Lokale Dienste vom Datenzugriff trennen und Einzelplatzbetrieb ohne Server testen.
-- [ ] Serverprototyp mit fiktiven Konten, Anmeldung, TLS, PostgreSQL-Migrationen und REST aufbauen.
-- [ ] Mehrfachrollen, Objektberechtigungen und Widerruf für Anfragen, WebSocket und Dateien prüfen.
+Der Arbeitsstand unterstützt einen vom Einzelplatz getrennten Serverbetrieb mit Konten, Rollen, Profilen, Sitzungen und Sicherheitsereignissen. PostgreSQL, lokale HTTP-Kommunikation, Zertifikatsprüfung und Windows-Anmeldeinformationsspeicher wurden geprüft. Vor der Freigabe stehen die Compose-Prüfung und das Zusammenspiel des Windows-Clients mit einem vollständigen TLS-Server aus. Tests der WebSocket- und Dateirechte folgen mit den jeweiligen Modulen.
+
+#### Nächste Entwicklungssitzung
+
+Die folgenden Arbeitsschritte sind offen. Ziel ist eine reproduzierbare Prüfung des Mehrbenutzerbetriebs zwischen Windows und Ubuntu Server.
+
+1. Eine isolierte virtuelle Maschine für die Testumgebung einrichten.
+2. Ubuntu Server installieren und den verwendeten Versionsstand dokumentieren.
+3. Netzwerk und SSH für den Zugriff aus dem Testnetz konfigurieren.
+4. Den Linux-Server absichern und die erforderlichen Zugriffsrechte prüfen.
+5. Docker und Docker Compose installieren und die Compose-Konfiguration überprüfen.
+6. FastAPI und PostgreSQL bereitstellen, Migrationen ausführen und fiktive Testkonten einrichten.
+7. Die Windows-Desktopanwendung mit dem virtuellen Server verbinden.
+8. Die durchgängige TLS-Kommunikation einschließlich Zertifikatsprüfung und Ablehnung ungültiger Zertifikate testen.
+9. Eine Datensicherung erstellen, in einer getrennten Umgebung wiederherstellen und Datenbestand sowie Berechtigungen vergleichen.
+10. Abschließende Sicherheits- und Integrationsprüfungen durchführen und die Ergebnisse in der [Testdokumentation](TESTING.md) festhalten.
+11. Erst nach bestandenen Prüfungen und gesonderter Freigabe die Paketversion anheben und Version 0.3.0 offiziell veröffentlichen.
 
 **Freigabebedingung für gemeinsame Mitarbeiterdaten** ist ein getesteter Mehrbenutzerbetrieb mit serverseitiger Rechteprüfung, Datenschutzkonzept, Wiederherstellung und nachgewiesenem Rechteentzug. Bis dahin ausschließlich fiktive Daten verwenden.
 
@@ -37,75 +49,73 @@ Status: Geplant
 
 Status: Geplant
 
-- [ ] Profile und Teamzuordnung einführen. Rollenabhängige Übersicht mit den jeweils verfügbaren Modulen aufbauen.
+- Profile und Teamzuordnung einführen. Rollenabhängige Übersicht mit den jeweils verfügbaren Modulen aufbauen.
 
 ### Version 0.5.0 - Projekte und Dokumente
 
 Status: Geplant
 
-- [ ] Projektmitgliedschaften und Aufgaben umsetzen, danach versionierte Ablage und automatischen Rechteentzug prüfen.
+- Projektmitgliedschaften und Aufgaben umsetzen, danach versionierte Ablage und automatischen Rechteentzug prüfen.
 
 ### Version 0.6.0 - Kalender
 
 Status: Geplant
 
-- [ ] Tages-, Wochen- und Monatsansicht, Erinnerungen, Teamplanung und Änderungsverlauf ergänzen.
+- Tages-, Wochen- und Monatsansicht, Erinnerungen, Teamplanung und Änderungsverlauf ergänzen.
 
 ### Version 0.7.0 - Zeiterfassung
 
 Status: Geplant
 
-- [ ] Buchungen und Abwesenheiten vor Korrekturverfahren, Monatsabschluss und Export umsetzen.
+- Buchungen und Abwesenheiten vor Korrekturverfahren, Monatsabschluss und Export umsetzen.
 
 ### Version 0.8.0 - Messenger
 
 Status: Geplant
 
-- [ ] Zuerst Einzelchats mit Wiederverbindung, danach Gruppen, Projektkanäle und Anhänge absichern.
+- Zuerst Einzelchats mit Wiederverbindung, danach Gruppen, Projektkanäle und Anhänge absichern.
 
 ### Version 0.9.0 - Helpdesk
 
 Status: Geplant
 
-- [ ] Kundenstammdaten, Kontakte, Ansprechpartner und Kommunikationshistorie verwalten.
-- [ ] Tickets mit automatischer Nummer, Priorität, Status, Fälligkeit, Kundenbezug, Historie, internen Notizen und Anhängen einführen.
-- [ ] Benachrichtigungszentrale, Antwortvorlagen, globale Suche und Verknüpfungen zu Aufgaben vorbereiten.
+- Kundenstammdaten, Kontakte, Ansprechpartner und Kommunikationshistorie verwalten.
+- Tickets mit automatischer Nummer, Priorität, Status, Fälligkeit, Kundenbezug, Historie, internen Notizen und Anhängen einführen.
+- Benachrichtigungszentrale, Antwortvorlagen, globale Suche und Verknüpfungen zu Aufgaben vorbereiten.
 
 ### Version 0.10.0 - Gmail
 
 Status: Geplant
 
-- [ ] Google OAuth 2.0 mit minimalen Berechtigungen und sicherer Tokenablage einführen.
-- [ ] E-Mails lesen, suchen, entwerfen, senden, beantworten und weiterleiten. Anhänge verwalten, Nachrichten Kunden zuordnen und in Aufgaben oder Tickets umwandeln.
+- Google OAuth 2.0 mit minimalen Berechtigungen und sicherer Tokenablage einführen.
+- E-Mails lesen, suchen, entwerfen, senden, beantworten und weiterleiten. Anhänge verwalten, Nachrichten Kunden zuordnen und in Aufgaben oder Tickets umwandeln.
 
 ### Version 0.11.0 - Google Calendar und Google Tasks
 
 Status: Geplant
 
-- [ ] Bevorstehende Termine abrufen und Erstellen, Bearbeiten sowie Löschen mit Google Calendar synchronisieren. Private Kalendergrenzen erhalten.
-- [ ] Lokale und synchronisierte Aufgaben mit Prioritäten, Fälligkeiten, Status, Wiederholungen und Verweisen auf E-Mails und Tickets unterstützen.
-- [ ] Konflikte, Offlinebetrieb und Kontotrennung für beide Dienste prüfen.
+- Bevorstehende Termine abrufen und Erstellen, Bearbeiten sowie Löschen mit Google Calendar synchronisieren. Private Kalendergrenzen erhalten.
+- Lokale und synchronisierte Aufgaben mit Prioritäten, Fälligkeiten, Status, Wiederholungen und Verweisen auf E-Mails und Tickets unterstützen.
+- Konflikte, Offlinebetrieb und Kontotrennung für beide Dienste prüfen.
 
 ### Version 1.0.0 - Stabilisierung
 
 Status: Geplant
 
-- [ ] Installation, Aktualisierung, Sicherung und Wiederherstellung für beide Betriebsarten erproben. Berechtigungen und Barrierefreiheit prüfen.
+- Installation, Aktualisierung, Sicherung und Wiederherstellung für beide Betriebsarten erproben. Berechtigungen und Barrierefreiheit prüfen.
 
 ### Nach Version 1.0.0
 
-- [ ] Mehrere Google-Konten, Wissensdatenbank, Auswertungen und Statistiken, Automatisierungsregeln sowie optionale KI-Integration separat bewerten.
-
----
+- Mehrere Google-Konten, Wissensdatenbank, Auswertungen und Statistiken, Automatisierungsregeln sowie optionale KI-Integration separat bewerten.
 
 ## 6. Entwicklungsprinzipien
 
-Die folgenden Anforderungen beschreiben den geplanten Funktionsumfang. Die neuen Seiten zeigen derzeit nur Platzhalter.
+Die folgenden Anforderungen beschreiben den geplanten Funktionsumfang. Die fachlichen Serveransichten sind Platzhalter. Konten und Berechtigungen lassen sich bereits verwalten.
 
 ### Mitarbeiter und Teams
 
 - Mitarbeiterprofile mit Personalnummer, Abteilung, Teams, Vorgesetzten und Stellvertretern verwalten. Rollen, Berechtigungen und persönliche Einstellungen getrennt pflegen.
-- Geburtstagsbenachrichtigungen nur nach freiwilliger Zustimmung anzeigen. Die Sichtbarkeit der persönlichen Anwesenheit ist individuell einstellbar.
+- Geburtstagsbenachrichtigungen nur nach freiwilliger Zustimmung anzeigen. Geburtstagsfreigabe und Sichtbarkeit sind standardmäßig aus. Alter und Geburtsjahr bleiben verborgen. Persönliche Benachrichtigungen sind individuell wählbar.
 
 ### Zeiterfassung
 
@@ -117,7 +127,7 @@ Die folgenden Anforderungen beschreiben den geplanten Funktionsumfang. Die neuen
 ### Interner Messenger
 
 - Eigenständige moderne Oberfläche mit funktionaler Orientierung an Cisco Jabber für Einzel-, Gruppen-, Team- und Projektchats.
-- Persönlichen Anwesenheitsstatus, ungelesene Nachrichten, Benachrichtigungen, Dateianhänge und Nachrichtenhistorie unterstützen. Echtzeitkommunikation über WebSocket bereitstellen.
+- Online- und Beschäftigtstatus, ungelesene Nachrichten, Desktopbenachrichtigungen, Dateianhänge und Nachrichtenhistorie unterstützen. Echtzeitkommunikation über WebSocket bereitstellen.
 
 ### Teamkalender
 
@@ -143,7 +153,7 @@ Bei Netzwerkausfall können gemeinsame Änderungen verloren gehen, wenn der Clie
 
 ## 9. Abschlusskriterien
 
-- [ ] Akzeptanzfälle und Fehlerpfade mit fiktiven Daten geprüft, Pytest und Ruff erfolgreich.
-- [ ] Bestehende Daten und Einzelplatzbetrieb nach Aktualisierung erhalten.
-- [ ] Bei gemeinsamen Ressourcen auch unzulässige Zugriffe und Rechteentzug getestet.
-- [ ] Handbuch, Architektur und Änderungsprotokoll aktualisiert.
+- Akzeptanzfälle und Fehlerpfade mit fiktiven Daten geprüft, Pytest und Ruff erfolgreich.
+- Bestehende Daten und Einzelplatzbetrieb nach Aktualisierung erhalten.
+- Bei gemeinsamen Ressourcen auch unzulässige Zugriffe und Rechteentzug getestet.
+- Handbuch, Architektur und Änderungsprotokoll aktualisiert.

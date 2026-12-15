@@ -1,27 +1,33 @@
-# DeskFlow – Bekannte Fehler
+# Bekannte Fehler und Einschränkungen
+
+## Aktuelle Einschränkungen
+
+| Bereich | Stand | Nächste Prüfung |
+| --- | --- | --- |
+| Serverbetrieb | Der Umfang ist auf Konten, Rollen, Konfiguration und Sicherheitsereignisse beschränkt. | Fachrechte vor jeder zukünftigen Objektfreigabe mit realen Zuordnungen testen. |
+| Verbindungsabbruch | Ein nicht zugestellter Widerruf kann die Sitzung bis zum Ablauf auf dem Server gültig lassen. | Vor einem Pilotbetrieb zusätzliche Sitzungsverwaltung und Wiederverbindung prüfen. |
+| Betrieb | Compose und Linux wurden nicht ausgeführt. Zertifikatsprüfung und Windows-Anmeldespeicher wurden getrennt getestet. | Den gesamten Ablauf auf einer isolierten Zielumgebung prüfen. |
+| Testwerkzeug | Starlette meldet beim TestClient eine Abkündigung der HTTPX-Integration. | Testtransport vor einer Umstellung der Abhängigkeiten prüfen. |
 
 <a id="df-001"></a>
-## DF-001 – Darstellungsfehler im dunklen Modus
+## DF-001: Helle Fläche in der dunklen Navigation
 
-| Merkmal | Stand |
+| Merkmal | Wert |
 | --- | --- |
-| Betroffene Version | 0.2.0 |
+| Betroffen | 0.2.0 |
 | Priorität | Niedrig |
-| Status | Offen |
-| Auswirkung | Optischer Darstellungsfehler |
-| Geplante Behebung | Version 0.3.0 |
+| Auswirkung | Optische Abweichung unterhalb der Navigationsschaltflächen |
+| Status | Im Entwicklungsstand für 0.3.0 behoben |
 
-Im dunklen Modus bleibt unterhalb der Navigationsschaltflächen eine helle Hintergrundfläche sichtbar. Der [Screenshot der Übersicht](docs/uebersicht-dunkel.png) zeigt den Fehler oberhalb der Einstellungen. Die technische Ursache ist noch ungeklärt.
+Das automatisch gefüllte Inhaltswidget behielt die helle Standardfarbe. Eine explizite Regel im zentralen Designsystem legt die Oberflächenfarbe für Inhalt und sichtbaren Ausschnitt fest. Geprüft wurden beide Farbschemata, beide Leistenbreiten und unterschiedliche Fensterhöhen. Die [aktuelle Aufnahme](docs/uebersicht-dunkel.png) zeigt das Ergebnis.
 
 <a id="df-002"></a>
-## DF-002 – Verbliebene temporäre Demo-Datenbank
+## DF-002: Verbliebene temporäre Demo-Datenbank
 
-| Merkmal | Stand |
+| Merkmal | Wert |
 | --- | --- |
-| Auftreten | Lokale Screenshot-Erstellung für 0.2.0 |
+| Betroffen | Lokale Screenshot-Erstellung für 0.2.0 |
 | Priorität | Niedrig |
-| Status | Bereinigung ausstehend |
+| Status | Lokale Bereinigung abgeschlossen, ursprünglicher Sperrinhaber unbekannt |
 
-Nach dem fehlgeschlagenen [Screenshot-Versuch](LEARNINGJOURNEY.md) blieb eine temporäre SQLite-Datenbank mit fiktiven Daten zurück. Windows meldete beim Löschen eine Dateisperre. Die Datei ist von Git ausgeschlossen und wurde nicht veröffentlicht.
-
-Vor der Bereinigung die Herkunft der Datei und den vollständigen Pfad zum temporären Aufnahmeverzeichnis prüfen. Nur die eindeutig identifizierte Demo-Datenbank nach Freigabe der Datei entfernen. Produktive Daten dürfen weder verändert noch gelöscht werden. Bei unklarer Zuordnung die Bereinigung abbrechen.
+Die isolierte Datei enthielt nur die Demo-Einstellung. Keine Fachtabelle enthielt Einträge. Es gab keine SQLite-Begleitdateien. Nach ausdrücklicher Freigabe und erneuter Prüfung auf exklusiven Zugriff wurde nur die identifizierte Datei entfernt und ihr Fehlen geprüft. Produktive Daten blieben unverändert. Der [technische Bericht](LEARNINGJOURNEY.md) beschreibt die Grenzen der Ursachenanalyse.

@@ -119,9 +119,10 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
     widget.setPalette(palette)
     widget.setStyleSheet(f"""
         QWidget {{ color: {c.text}; font: {t.body}pt "Segoe UI"; }}
-        QMainWindow, QStackedWidget, QScrollArea, QWidget#overview {{
+        QMainWindow, QStackedWidget, QScrollArea, QWidget#overview, QWidget#serverPage {{
             background: {c.background}; border: 0;
         }}
+        QWidget#navigationEntries, QWidget#navigationViewport,
         QScrollArea#navigation, QFrame#sidebar, QFrame#toolbar,
         QFrame#card, QFrame#toast, QDialog {{
             background: {c.surface};
@@ -179,6 +180,10 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
             padding: {s.xxs}px; selection-background-color: {c.tint};
             selection-color: {c.accent_text};
         }}
+        QHeaderView::section, QTableCornerButton::section {{
+            background: {c.tint}; color: {c.text}; padding: {s.xs}px; border: none;
+        }}
+        QTableWidget::item, QListWidget::item {{ padding: {s.xxs}px; }}
         QMenu::item {{ padding: {s.xs}px {s.md}px; }}
         QMenu::item:selected {{ background: {c.tint}; color: {c.accent_text}; }}
         QProgressBar {{

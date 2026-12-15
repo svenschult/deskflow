@@ -1,5 +1,25 @@
 # Änderungsprotokoll
 
+## 0.3.0 in Entwicklung (unveröffentlicht)
+
+Die Veröffentlichung steht noch aus. Die [nächste Entwicklungssitzung](docs/project_plan.md) umfasst die virtuelle Ubuntu-Testumgebung und die abschließenden Betriebsprüfungen.
+
+### Hinzugefügt
+
+- Getrenntes Serverfenster, Betriebsartenauswahl, Verbindungstest, Profil und Passwortänderung.
+- REST-API unter `/api/v1`, PostgreSQL-Migration, lokale Compose-Konfiguration und Ersteinrichtung über die Konsole.
+- Konto-, Rollen- und Serververwaltung, Sicherheitsprotokoll, Sitzungswiderruf und Anmeldedrosselung.
+- Tests für den Betriebsartenwechsel, Zugriffskontrolle, Verbindungsfehler und PostgreSQL sowie reproduzierbare Demoaufnahmen.
+
+### Geändert
+
+- Die Projektübersicht und die Abbildungen sind in der zentralen README zusammengeführt. Die Paketversion bleibt 0.2.0.
+
+### Behoben
+
+- [DF-001](KNOWN_ISSUES.md#df-001) betrifft die Hintergrundfarbe der Navigation.
+- [DF-002](KNOWN_ISSUES.md#df-002) betrifft eine lokal verbliebene Demo-Datei. Der ursprüngliche Sperrinhaber bleibt unbekannt.
+
 ## Version 0.2.0
 
 ### Hinzugefügt
@@ -19,8 +39,6 @@
 ### Behoben
 
 - Bei der [Screenshot-Erstellung für die Veröffentlichung](LEARNINGJOURNEY.md) prüfte das Aufnahmeskript den geladenen Demodatenstand vor der Aufnahme und wartete vor der Bereinigung auf die Hintergrundaufträge. Damit gelang die Aufnahme nach dem zuvor verfrühten Zugriff auf den Datenstand.
-
----
 
 ## Version 0.1.0
 

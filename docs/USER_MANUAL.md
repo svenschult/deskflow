@@ -1,6 +1,6 @@
-# DeskFlow – Benutzerhandbuch für 0.2.0
+# Benutzerhandbuch
 
-## Aufgaben und Termine
+## Aufgaben und Termine im Einzelplatzbetrieb
 
 - Wähle **Erstellen** und anschließend **Aufgabe** oder **Termin**. Die Änderungen erscheinen nach dem Speichern in der jeweiligen Liste und in der Übersicht.
 - Wähle in **Aufgaben** oder **Kalender** einen Eintrag zum Bearbeiten oder Löschen. In der Aufgabenliste lassen sich offene Aufgaben abschließen. DeskFlow fragt vor dem Löschen nach einer Bestätigung.
@@ -8,7 +8,7 @@
 - Unter **Einstellungen** lässt sich der **Demonstrationsmodus** ausdrücklich aktivieren. Er blendet deine lokalen Einträge aus. In der Schnellerstellung angelegte Beispiele gelten bis zum Verlassen des Modus oder bis zum Beenden von DeskFlow. Die Einstellung selbst bleibt gespeichert.
 - Im Profilmenü und in den **Einstellungen** kannst du das Farbschema wechseln und Animationen abschalten.
 
-## Navigation
+## Lokale Navigation
 
 Bei geringer Fensterhöhe kannst du in der Seitenleiste scrollen. Die Einstellungen bleiben unten erreichbar. In der eingeklappten Leiste zeigt der Mauszeiger über einem Symbol den Namen des Bereichs.
 
@@ -17,3 +17,38 @@ Bei geringer Fensterhöhe kannst du in der Seitenleiste scrollen. Die Einstellun
 ## Bei Problemen
 
 Fehlt ein gespeicherter Eintrag, prüfe zuerst den Demonstrationsmodus. Für einen Screenshot den Modus einschalten und die angezeigten Inhalte auf private Angaben prüfen. Bei Datenbankfehlern hilft die [Installationsanleitung](INSTALLATION.md).
+
+## Verbindung einrichten
+
+1. Im Einzelplatz unter **Einstellungen** die Schaltfläche **Einzelplatzbetrieb und Server einrichten** wählen.
+2. **Mehrbenutzerbetrieb** auswählen, die Adresse prüfen und **Verbindung testen** wählen. Der Test fragt den Status ab und überträgt keine lokalen Einträge.
+3. **Übernehmen** wählen. Der Wechsel schließt das lokale Fenster. Am Anmeldefenster die Adresse kontrollieren und nur bei einem vertrauenswürdigen Server Zugangsdaten eingeben.
+4. Bei einem vorläufigen Passwort den bisherigen Wert und zweimal das neue Passwort eingeben. Anschließend erneut anmelden.
+
+Die Kopfzeile zeigt den Verbindungszustand. Beim Verlust der Verbindung bleiben lokale Daten getrennt. Falls die Bestätigung einer Änderung ausbleibt, nach erneuter Anmeldung den gespeicherten Stand prüfen. Die Schaltfläche **Betriebsart und Server** steht auch vor der Anmeldung zur Verfügung. Dort lässt sich der Einzelplatz ausdrücklich wieder auswählen.
+
+## Eigenes Konto
+
+Unter **Einstellungen** mit **Mein Profil** Anzeigenamen oder E-Mail-Adresse ändern. Das Feld für die E-Mail-Adresse darf leer bleiben. **Passwort ändern** beendet die bestehenden Sitzungen des Kontos. **Abmelden** führt zur Anmeldung zurück. Darstellung und Animationen lassen sich auch im Serverfenster ändern.
+
+## Konten verwalten
+
+Als Systemadministrator **Benutzerverwaltung** öffnen. Nach Benutzername oder Anzeigename suchen und die Liste nach Rolle oder Aktivstatus filtern. Die Tabelle zeigt das Erstellungsdatum und die letzte Anmeldung in der lokalen Zeitzone.
+
+- **Konto erstellen** erfordert einen Benutzernamen, Anzeigenamen, mindestens eine Rolle und ein individuelles Erstpasswort. Dieses über einen getrennten sicheren Kanal übergeben. Das Erstpasswort ist 24 Stunden gültig.
+- Für **Konto bearbeiten** eine Zeile auswählen. Das Kontrollfeld **Konto aktiv** steuert die Sperrung. Mehrere Rollen können gleichzeitig ausgewählt werden. Beim Speichern enden die Sitzungen dieses Kontos.
+- **Passwort zurücksetzen** vergibt für ein anderes Konto ein vorläufiges Passwort mit denselben Wechselregeln. Das bisherige Passwort wird nie angezeigt.
+- Vor einer Änderung am letzten Administrator zuerst ein weiteres Administratorkonto einrichten, dessen Passwort wechseln und die Anmeldung prüfen.
+
+## Rollen und Serververwaltung
+
+Unter **Rollen** eine Rolle wählen. Die Grundrechte und die Systemrolle sind geschützt. Änderungen an Fachrechten nach Prüfung bestätigen. Betroffene Sitzungen werden widerrufen. Mit „vorbereitet“ bezeichnete Rechte können Platzhalter sichtbar machen. Es stehen dadurch noch keine gemeinsamen Fachdaten zur Verfügung.
+
+Unter **Serververwaltung** den Anzeigenamen des Servers und die Sitzungsdauer von einer bis acht Stunden festlegen. Jede gespeicherte Änderung beendet alle Sitzungen. **Sicherheitsprotokoll** zeigt die letzten 100 Ereignisse anhand von Konto- und Zielnummern.
+
+## Rollen mit fiktiven Konten prüfen
+
+1. Ein Testkonto mit der Rolle Mitarbeiter anlegen und dessen Erstpasswort ändern. Die Benutzerverwaltung darf nach der Anmeldung nicht angeboten werden.
+2. Als Administrator zusätzlich Teamleiter zuweisen. Das Testkonto erneut anmelden. Die Navigation enthält jetzt den Bereich Teams als Platzhalter.
+3. Die Zusatzrolle entfernen. Nach der nächsten Serverprüfung muss die bisherige Sitzung ungültig sein. Nach erneuter Anmeldung fehlt der Bereich Teams.
+4. Das Testkonto deaktivieren und die Ablehnung der Anmeldung prüfen. Danach bei Bedarf wieder aktivieren. Für den Nachweis der serverseitigen Ablehnung direkter API-Zugriffe die [Tests](TESTING.md) ausführen.

@@ -1,12 +1,10 @@
-# DeskFlow – Lern- und Entwicklungsdokumentation
+# DeskFlow: Lern- und Entwicklungsdokumentation
 
 ## Ziel dieses Dokuments
 
 Die technischen Entscheidungen hinter den Entwicklungsständen festhalten.
 
----
-
-# Version 0.1.0 – Oberfläche
+# Version 0.1.0: Oberfläche
 
 ## Gelernt
 
@@ -20,9 +18,7 @@ PySide6, SVG-Liniensymbole, zentrale Übergänge und QSettings.
 
 Auch laufende Animationen müssen beim Abschalten ihren Endzustand erreichen.
 
----
-
-# Version 0.2.0 – Lokale Daten
+# Version 0.2.0: Lokale Daten
 
 ## Gelernt
 
@@ -36,17 +32,13 @@ SQLite-Transaktionen, versionierte Migrationen, Qt-Threadpool und Signale.
 
 Eine fehlgeschlagene Migration muss den vorherigen Zustand erhalten. Fiktive Einträge brauchen eine von lokalen Daten getrennte Lebensdauer.
 
----
-
-# Version 0.2.0 – Navigation
+# Version 0.2.0: Navigation
 
 ## Erkenntnisse
 
 Mit 16 Zielen reicht die minimale Fensterhöhe für eine starre Liste nicht aus. Ein eigener Scrollbereich hält die Einstellungen erreichbar und bringt über die Suche gewählte Ziele ins Blickfeld.
 
----
-
-# Version 0.2.0 – Automatisierte Screenshots unter Windows
+# Version 0.2.0: Automatisierte Screenshots unter Windows
 
 ## Bestätigter Ablauf und Ursache
 
@@ -54,7 +46,7 @@ Das Aufnahmeskript legte eine temporäre SQLite-Datenbank an und aktivierte den 
 
 Der erste Versuch wartete nach dem Anzeigen des Fensters pauschal 900 Millisekunden. Danach war `snapshot` noch `None`. Der Zugriff auf `snapshot.demo` löste einen `AttributeError` aus. Damit scheiterte die Vorbereitung der Aufnahme bereits vor dem ersten Aufruf von `grab()`. Die feste Wartezeit garantierte keinen abgeschlossenen Anwendungsstart.
 
-Beim anschließenden Aufräumen verweigerte Windows das Löschen von `demo.sqlite3` wegen einer Dateisperre (`WinError 32`). Die Datei blieb lokal zurück. Siehe [DF-002](KNOWN_ISSUES.md#df-002).
+Beim anschließenden Aufräumen verweigerte Windows das Löschen von `demo.sqlite3` wegen einer Dateisperre (`WinError 32`). Die Datei blieb bis zur späteren Bereinigung lokal zurück. Siehe [DF-002](KNOWN_ISSUES.md#df-002).
 
 ## Was ungeklärt blieb
 
@@ -75,3 +67,25 @@ Die Korrektur betraf den einmaligen Aufnahmeablauf für die Veröffentlichung. D
 - Eine Frist für den gesamten Start vorsehen. Bei Zeitüberschreitung oder Datenbankfehler die Aufnahme mit einer verständlichen Meldung abbrechen. Die bisherige Schleifengrenze begrenzte das anschließende `waitForDone()` nicht.
 - Auch bei Ausnahmen das Fenster in einem `finally`-Block schließen und laufende Datenbankzugriffe vor der Bereinigung beenden. Nur das eindeutig zugeordnete temporäre Testverzeichnis bereinigen.
 - Verzögerten Start und Abbruch unter Windows mit fiktiven Daten testen. Dabei prüfen, dass keine Aufnahme vor der Freigabe entsteht und sich die temporären Dateien anschließend entfernen lassen.
+
+# Entwicklungsziel 0.3.0
+
+## Navigation und Farbschema
+
+Bei DF-001 wurde die Farbe unter den Schaltflächen bei gleicher Fenstergröße verglichen. Ohne Regel für das Inhaltswidget lieferte das Bild im dunklen Modus `#efefef`. Eine Änderung nur am sichtbaren Ausschnitt des Scrollbereichs ergab denselben Wert. Qt hatte für den Inhalt die automatische Hintergrundfüllung aktiviert. Erst die direkte Zuweisung der zentralen Oberflächenfarbe an das Inhaltswidget ergab `#151C2A`. Der Regressionstest prüft zusätzlich helle Darstellung, kompakte Navigation und eine Höhe mit Scrollleiste.
+
+## Ressourcen nach einem Aufnahmefehler
+
+Bei DF-002 ließ sich die Demo-Datei während der späteren Untersuchung exklusiv öffnen. Das sagt nichts über den früheren Sperrinhaber aus. Die Inhaltsprüfung erfolgte schreibgeschützt. Das Aufnahmewerkzeug verwendet ein eigenes temporäres Verzeichnis, prüft den geladenen Demozustand, schließt das Fenster auch bei Fehlern und wartet auf den Threadpool. Ein Test prüft die anschließende Entfernung des gesamten Testverzeichnisses.
+
+## Betriebsarten und Tests
+
+Ein Wechseltest startete zweimal das lokale Fenster. Die kurze QSettings-Konstruktorform verwendete unter Windows trotz eingestelltem INI-Format die Registrierung. Die Anwendung gibt nun die Einstellungsinstanz an das gewählte Fenster weiter. Der Test verwendet eine eigene INI-Datei und prüft die Folge Einzelplatz, Serveranmeldung, Einzelplatz.
+
+Die Trennung der Fenster verhindert einen impliziten lokalen Datenzugriff im Serverbetrieb. Eine explizite Sitzungstabelle ermöglicht den Widerruf bei Rollenänderungen. Die Prüfung des letzten Administrators erfolgt zusammen mit der Änderung in einer Transaktion. Eine PostgreSQL-Sperre serialisiert konkurrierende Verwaltungsänderungen.
+
+Der Vergleich zweier gleichzeitig versendeter Deaktivierungsanfragen ergab genau einen erfolgreichen Schreibvorgang. Die zweite Transaktion erkannte das letzte aktive Administratorkonto und wurde zurückgerollt. Ein Test nur mit aufeinanderfolgenden Anfragen würde diesen Konkurrenzfall nicht abdecken.
+
+## Isolierte Serverprüfung
+
+Für den Windows-Test benötigte das PostgreSQL-Programm Leserechte am temporären Verzeichnis nach dem Abgeben von Administratorrechten. Das Hilfsprogramm räumt nur dem aktuellen Benutzer Zugriff auf sein neu erzeugtes Testverzeichnis ein. Es startet keinen Systemdienst. Der erfolgreiche Test mit PostgreSQL ergänzt die schnellen SQLite-Tests um Migrationen, Transaktionen und HTTP-Kommunikation.

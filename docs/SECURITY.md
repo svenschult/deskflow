@@ -1,14 +1,23 @@
-# DeskFlow – Sicherheitskonzept
+# Sicherheitskonzept
 
-## Lokaler Stand
+## Geltungsbereich
 
-0.2.0 verwendet lokale SQLite-Dateien und parametrisierte Abfragen. Es gibt keine serverseitigen Benutzerrollen. Der Zugriff auf Dateien und Sicherungen hängt vom Windows-Konto und den Dateirechten ab. Die Demo blendet lokale Daten nur aus. Keine gemeinsamen Personalakten in diesem Entwicklungsstand führen.
+Der Entwicklungsstand ist für fiktive Testkonten bestimmt. Eine unabhängige Sicherheits- oder Datenschutzprüfung liegt nicht vor. Das lokale Windows-Konto und die Dateirechte schützen SQLite und Sicherungen. Der Demonstrationsmodus blendet lokale Daten nur aus. Es gibt keine automatische Übertragung an den Server.
 
-AGENTS.md, lokale Datenbanken samt Begleitdateien, Zugangsdaten und lokale Konfiguration bleiben außerhalb der Versionsverwaltung. Keine privaten Inhalte in Protokollen, Testdaten oder Screenshots veröffentlichen.
+## Anmeldung und Sitzungen
 
----
+- Das erste Administratorkonto entsteht über die lokale Konsole mit Datenbankzugang. Eine Transaktionssperre schützt die einmalige Einrichtung.
+- Passwörter mit 15 bis 256 Zeichen werden über argon2-cffi als Argon2id-Hashes mit individuellem Salt gespeichert. Vorläufige Passwörter gelten 24 Stunden. Bis zum Wechsel sind nur die Abfrage des Wechselbedarfs, der Wechsel selbst und die Abmeldung erlaubt.
+- Falsche Anmeldedaten, unbekannte und deaktivierte Konten sowie gedrosselte Anmeldungen liefern dieselbe Ablehnung. Bei unbekannten Konten erfolgt ebenfalls eine Hashprüfung. Nach fünf Fehlversuchen je Kontoname oder 30 je Quelladresse greift eine Sperre für den Rest des 15-Minuten-Fensters. Hinter einem Proxy kann eine gemeinsame Quelladresse mehrere Nutzer betreffen.
+- Pro Anmeldung entstehen 32 zufällige Bytes für ein undurchsichtiges Token. PostgreSQL speichert dessen SHA-256-Prüfwert. Der Windows-Client verwendet einen eigenen Eintrag im Anmeldeinformationsspeicher je Sitzung. Keine Speicherung in QSettings. Eine Sitzung gilt standardmäßig acht Stunden.
+- Jede geschützte Anfrage prüft Sitzung, Ablauf und Aktivstatus. Die Berechtigungen werden aus den aktuellen Rollen gelesen. Änderungen an Konto, Passwort, Rollenzuweisung und Fachrechten widerrufen betroffene Sitzungen. Änderungen der Serverkonfiguration widerrufen alle Sitzungen.
+- Bei normaler Abmeldung entfernt der Client den lokalen Eintrag und fordert den Widerruf an. Bei Netzverlust kann der Widerruf ausbleiben. Nach einem Prozessabbruch können verwaiste Einträge im Betriebssystem verbleiben. Der Server prüft den Ablauf unabhängig davon.
 
-## Geplante Rollen und Berechtigungen
+Technische Orientierung bieten die OWASP-Hinweise zu [Passwortspeicherung](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) und [Sitzungsverwaltung](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+## Berechtigungen
+
+Alle Rollen enthalten die Übersicht, das eigene Profil und die Passwortänderung. Eigene Profiländerungen verwenden die Konto-ID der Sitzung. Zusätzliche Eingabefelder für Rollen oder fremde IDs werden abgelehnt. Systemrechte sind ausschließlich der geschützten Systemrolle vorbehalten. Mindestens ein aktiver Administrator mit abgeschlossenem Passwortwechsel muss erhalten bleiben.
 
 | Rolle | Zulässiger Umfang |
 | --- | --- |
@@ -20,14 +29,29 @@ AGENTS.md, lokale Datenbanken samt Begleitdateien, Zugangsdaten und lokale Konfi
 
 Mehrere Rollen pro Konto sind möglich. Eine Erlaubnis muss Aktion und konkretes Objekt gemeinsam abdecken. Wer Team A leitet und in Team B mitarbeitet, darf für Team B keine Leitungstermine anlegen. Ohne passende Freigabe verweigert der Server den Zugriff. Schutzregeln für private Daten und entzogene Mitgliedschaften haben Vorrang.
 
-## Geplanter Ablauf
+Nur die Konten-, Konfigurations- und Sicherheitsfunktionen sind im Serverbetrieb umgesetzt. Die Fachrechte im [Berechtigungskatalog](../src/deskflow/permissions.py) bereiten alle 16 Bereiche vor. Die Prüfung von Team- und Projektzuordnungen ist als isolierte Regel getestet. Es gibt noch keine entsprechenden Ressourcen. Für künftige Zugriffe sind konkrete Objektzuordnungen serverseitig zu laden und auch bei Suche, Export und Benachrichtigungen zu prüfen.
 
-1. Anmeldung über einen Identitätsdienst mit OpenID Connect und PKCE vorsehen. Der Server prüft Aussteller, Zielgruppe, Gültigkeit und Sitzungsstatus. Nur HTTPS und WSS zulassen. Token im Betriebssystem-Anmeldeinformationsspeicher ablegen.
-2. Serverseitig aktuelle Zuordnungen prüfen und Ergebnisse vor Suche, Zählung, Export oder Benachrichtigung filtern. Nur erforderliche Profilfelder ausgeben. Private Termine nur dem Eigentümer, Nachrichten und Anhänge nur berechtigten Gesprächsteilnehmern zugänglich machen.
-3. Arbeitszeiten ausschließlich aus Buchungen und freigegebenen Korrekturen ableiten. Ein unsichtbarer Messengerstatus ändert die administrative Anwesenheitsübersicht nicht. Ein Online-Status erzeugt keine Buchung. Geburtstage nur nach Einwilligung anzeigen. Keine heimliche Aktivitätsüberwachung, Standortverfolgung oder Bildschirmaufzeichnung.
-4. Dateien außerhalb öffentlicher Pfade unter erzeugten Kennungen verschlüsselt speichern. Größe und Typ prüfen, Anhänge nie automatisch ausführen. Jede Version beim Download erneut autorisieren. Bei Ausschluss auch indirekte Teamrechte für das Projekt sperren, Abonnements beenden und alte Links abweisen. Bereits heruntergeladene Kopien bleiben ein Restrisiko.
-5. Rollenwechsel, Terminänderungen und Zeitkorrekturen mit Akteur, Zeitpunkt und Objekt nachvollziehbar erfassen. Zugriff auf die Historie beschränken. Keine Nachrichteninhalte oder Token in Betriebsprotokollen speichern. Aufbewahrung, Löschung und Wiederherstellung vor dem Pilotbetrieb festlegen.
+## Kommunikation und Betrieb
 
-## Geplante Google-Anbindung
+HTTP ist für lokale Entwicklung auf Loopback beschränkt. Der Client folgt keinen Weiterleitungen, übernimmt keine automatischen Proxy-Einstellungen und prüft externe HTTPS-Zertifikate. Die Verbindungsfrist beträgt vier Sekunden, die sonstigen HTTP-Zeitgrenzen jeweils acht Sekunden. Für PostgreSQL außerhalb von localhost ist eine geprüfte TLS-Verbindung erforderlich. Die Compose-Instanz ist eine Entwicklungsdatenbank. Vor einem produktiven Betrieb getrennte Datenbankrollen für Migration und Laufzeit, überwachte Sicherungen sowie eine Begrenzung der Anfragengröße einrichten.
 
-Google OAuth 2.0 getrennt von der DeskFlow-Anmeldung behandeln. Je Funktion nur erforderliche Rechte anfordern. E-Mail-HTML bereinigen, externe Ressourcen und Tracking-Pixel blockieren. Automatisches Senden erfordert ausdrückliche Freigabe.
+Keine Passwörter, Token, Datenbankadressen mit Zugangsdaten oder fachlichen Inhalte protokollieren. Die Startbefehle deaktivieren Uvicorn-Zugriffsprotokolle, damit Suchbegriffe nicht in URLs protokolliert werden. Reverse-Proxys müssen dieselbe Vorgabe erfüllen. Lokale Konfiguration, Schlüssel und Datenbanken bleiben außerhalb von Git.
+
+## Aufbewahrung und Löschung
+
+| Daten | Umgesetzte Regel | Vor produktiver Nutzung |
+| --- | --- | --- |
+| Sitzung | Widerruf löscht den Datensatz. Erfolgreiche Anmeldungen entfernen abgelaufene Sitzungen. | Regelmäßige Bereinigung auch ohne Anmeldungen vorsehen. |
+| Anmeldeversuche | Abgelaufene Zähler werden bei der nächsten Anmeldung entfernt. | Missbrauchsschutz auf tatsächliche Netzstruktur abstimmen. |
+| Sicherheitsereignisse | Zeitpunkt, Ereignis, beteiligte Konto-IDs und gegebenenfalls Rollenänderungen. Die Anzeigegrenze ist keine Löschfrist. | Zweck, Zugriff, Manipulationsschutz, Löschfrist und automatische Bereinigung festlegen. |
+| Konten und Sicherungen | Deaktivierung sperrt das Konto. Es findet keine automatische Löschung statt. | Löschung oder Anonymisierung, gesetzliche Pflichten und Ablauf von Sicherungen dokumentieren und testen. |
+
+## Spätere Module
+
+Geburtstagsbenachrichtigungen und öffentliche Anwesenheit bleiben standardmäßig deaktiviert. Geburtsjahr und Alter werden nicht allgemein angezeigt. Persönliche Benachrichtigungen sind gesondert einstellbar. Arbeitszeit entsteht aus Buchungen und autorisierten Korrekturen. Der persönliche Messengerstatus darf die administrative Zeitverwaltung nicht verändern. Keine heimliche Aktivitätsüberwachung, Standortverfolgung oder Bildschirmaufzeichnung.
+
+Private Termine und persönliche Nachrichten bleiben auf berechtigte Personen beschränkt. Anhänge und Dokumentversionen benötigen geschützte Ablage, Typ- und Größenprüfung und erneute Autorisierung beim Abruf. Beim Projektentzug sind auch indirekte Rechte und aktive Abonnements einzubeziehen. Bereits heruntergeladene Kopien bleiben ein Restrisiko.
+
+Die zentrale Sitzungsprüfung kann künftig vor der Tokenausgabe um Mehrfaktor-Authentifizierung und eine geprüfte externe Identität erweitert werden. MFA und Single Sign-on sind noch nicht implementiert.
+
+Google OAuth 2.0 getrennt von der DeskFlow-Anmeldung behandeln. Je Funktion nur erforderliche Rechte anfordern. E-Mail-HTML bereinigen, externe Ressourcen und Tracking-Pixel blockieren. Automatisches Senden erfordert ausdrückliche Freigabe. Google-Zugänge werden getrennt je internem Konto verwaltet.

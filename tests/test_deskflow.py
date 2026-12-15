@@ -7,7 +7,7 @@ from pathlib import Path
 from time import monotonic
 
 import pytest
-from PySide6.QtCore import QDateTime, QEvent, QPointF, QSettings, Qt
+from PySide6.QtCore import QDateTime, QEvent, QPointF, QSettings, Qt, QThreadPool
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
@@ -27,6 +27,55 @@ def wait_for(predicate: Callable[[], bool], timeout_ms: int) -> bool:
     return predicate()
 
 
+def test_mode_switch_without_data_transfer(tmp_path: Path) -> None:
+    script = """
+import sys
+from pathlib import Path
+from PySide6.QtCore import QSettings,QTimer
+from deskflow.app import main
+from deskflow.window import MainWindow
+from deskflow.remote import RemoteWindow
+from deskflow.database import Database
+from deskflow.connection import ConnectionDialog
+root=Path(sys.argv[1])
+QSettings.setDefaultFormat(QSettings.IniFormat)
+QSettings.setPath(QSettings.IniFormat,QSettings.UserScope,str(root))
+init=MainWindow.__init__
+def local(self,settings):
+    init(self,settings=settings,database=Database(root/'test.sqlite3'))
+MainWindow.__init__=local
+seen=[]
+def accept(self):
+    self.mode.setCurrentIndex(0 if self.mode.currentIndex() else 1)
+    self.accept()
+    return self.result()
+ConnectionDialog.exec=accept
+show=MainWindow.show
+def start_local(self):
+    show(self)
+    seen.append("lokal")
+    QTimer.singleShot(100,self.configure_server if len(seen)==1 else self.close)
+MainWindow.show=start_local
+def start_remote(self):
+    show(self)
+    seen.append("server")
+    assert not self.user and not hasattr(self,"database")
+    QTimer.singleShot(100,self.configure)
+RemoteWindow.show=start_remote
+main(QSettings(str(root/'settings.ini'),QSettings.IniFormat))
+assert seen==["lokal","server","lokal"],seen
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(tmp_path)],
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_application_starts(tmp_path: Path) -> None:
     script = """
 from runpy import run_module
@@ -44,8 +93,8 @@ QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, sys.arg
 original_init = MainWindow.__init__
 original_show = MainWindow.show
 
-def initialize(window):
-    original_init(window, database=Database(Path(sys.argv[1]) / "deskflow.sqlite3"))
+def initialize(window,settings):
+    original_init(window,settings=settings, database=Database(Path(sys.argv[1]) / "deskflow.sqlite3"))
 
 MainWindow.__init__ = initialize
 
@@ -131,6 +180,59 @@ def test_overview_displays_german_date_and_metrics(window: MainWindow) -> None:
         "3",
         "3",
     ]
+
+
+def test_navigation_surface(window: MainWindow) -> None:
+    window.set_animations(False)
+    for dark in (True, False):
+        window.set_dark_mode(dark)
+        for compact in (True, False):
+            if window.compact != compact:
+                window.toggle_sidebar()
+            for height in (Size.default_height, Size.min_height):
+                window.resize(Size.default_width, height)
+                QTest.qWait(30)
+                scroll = window.navigation_scroll
+                assert (scroll.verticalScrollBar().maximum() > 0) == (
+                    height == Size.min_height
+                )
+                for child in (scroll.widget(), scroll.viewport()):
+                    image = child.grab().toImage()
+                    assert (
+                        image.pixelColor(1, 1).name().lower()
+                        == window.colors.surface.lower()
+                    )
+                if height == Size.default_height:
+                    image = scroll.viewport().grab().toImage()
+                    assert (
+                        image.pixelColor(image.width() // 2, image.height() - 5)
+                        .name()
+                        .lower()
+                        == window.colors.surface.lower()
+                    )
+
+
+def test_demo_shutdown(
+    application: QApplication, settings: QSettings, tmp_path: Path
+) -> None:
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory(dir=tmp_path) as directory:
+        db = Database(Path(directory) / "demo.sqlite3")
+        db.initialize()
+        db.save_setting(ApplicationSetting("demonstration", "1"))
+        widget = MainWindow(settings=settings, database=db)
+        try:
+            widget.show()
+            assert wait_for(
+                lambda: widget.snapshot is not None and not widget.database_busy, 5000
+            )
+            assert widget.snapshot.demo
+        finally:
+            widget.close()
+            assert QThreadPool.globalInstance().waitForDone(5000)
+            application.processEvents()
+    assert not Path(directory).exists()
 
 
 def test_navigation_and_placeholders(window: MainWindow) -> None:
