@@ -43,6 +43,7 @@ py -3.13 -m venv .venv
 * [Installation und Datenablage](docs/INSTALLATION.md) · [Benutzerhandbuch](docs/USER_MANUAL.md)
 * [Architektur](docs/ARCHITECTURE.md) · [Sicherheitskonzept](docs/SECURITY.md) · [Tests](docs/TESTING.md)
 * [Änderungsprotokoll](CHANGELOG.md) · [Lern- und Entwicklungsdokumentation](LEARNINGJOURNEY.md)
+* [Bekannte Fehler und geplante Behebungen](KNOWN_ISSUES.md)
 
 ## Weiterverwendung des Quellcodes
 

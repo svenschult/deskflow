@@ -16,6 +16,10 @@
 - Die Seitenleiste lässt sich bei geringer Höhe scrollen. Einstellungen bleiben erreichbar.
 - Die Screenshots zeigen die aktuelle Übersicht mit fiktiven Daten in beiden Darstellungsmodi.
 
+### Behoben
+
+- Bei der [Screenshot-Erstellung für die Veröffentlichung](LEARNINGJOURNEY.md) prüfte das Aufnahmeskript den geladenen Demodatenstand vor der Aufnahme und wartete vor der Bereinigung auf die Hintergrundaufträge. Damit gelang die Aufnahme nach dem zuvor verfrühten Zugriff auf den Datenstand.
+
 ---
 
 ## Version 0.1.0
