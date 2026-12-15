@@ -1,53 +1,86 @@
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
-from datetime import date
+from collections.abc import Callable, Iterator
+from datetime import date, datetime
 from pathlib import Path
+from time import monotonic
 
 import pytest
-from PySide6.QtCore import QEvent, QPointF, QSettings, Qt
+from PySide6.QtCore import QDateTime, QEvent, QPointF, QSettings, Qt
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from deskflow.components import LoadingBar
+from deskflow.database import Database
+from deskflow.models import ApplicationSetting, Task
 from deskflow.motion import SLOW
 from deskflow.theme import DARK, LIGHT, Size
 from deskflow.window import NAVIGATION, MainWindow
 
 
+def wait_for(predicate: Callable[[], bool], timeout_ms: int) -> bool:
+    deadline = monotonic() + timeout_ms / 1000
+    while not predicate() and monotonic() < deadline:
+        QTest.qWait(10)
+    return predicate()
+
+
 def test_application_starts(tmp_path: Path) -> None:
     script = """
 from runpy import run_module
+from pathlib import Path
 import sys
 
 from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtWidgets import QApplication
 
+from deskflow.database import Database
 from deskflow.window import MainWindow
 
 QSettings.setDefaultFormat(QSettings.Format.IniFormat)
 QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, sys.argv[1])
+original_init = MainWindow.__init__
 original_show = MainWindow.show
+
+def initialize(window):
+    original_init(window, database=Database(Path(sys.argv[1]) / "deskflow.sqlite3"))
+
+MainWindow.__init__ = initialize
 
 def show(window):
     original_show(window)
     assert window.isVisible()
-    QTimer.singleShot(0, QApplication.instance().quit)
+    def wait_for_database():
+        if window.database_busy:
+            QTimer.singleShot(10, wait_for_database)
+        else:
+            assert window.snapshot is not None
+            assert [task.title for task in window.snapshot.tasks] == sys.argv[2:]
+            QApplication.instance().quit()
+    QTimer.singleShot(0, wait_for_database)
 
 MainWindow.show = show
 run_module("deskflow", run_name="__main__")
 """
-    result = subprocess.run(
-        [sys.executable, "-c", script, str(tmp_path)],
-        check=False,
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
-    assert result.returncode == 0, result.stderr
+
+    def start(*expected_tasks: str) -> None:
+        result = subprocess.run(
+            [sys.executable, "-c", script, str(tmp_path), *expected_tasks],
+            check=False,
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert result.returncode == 0, result.stderr
+
+    start()
+    path = tmp_path / "deskflow.sqlite3"
+    assert path.is_file()
+    Database(path).save_task(Task(title="Prüfung nach Neustart"))
+    start("Prüfung nach Neustart")
 
 
 @pytest.fixture(scope="module")
@@ -63,10 +96,20 @@ def settings(tmp_path: Path) -> QSettings:
 
 
 @pytest.fixture
-def window(application: QApplication, settings: QSettings) -> Iterator[MainWindow]:
-    widget = MainWindow(date(2026, 12, 11), settings)
+def database(tmp_path: Path) -> Database:
+    return Database(tmp_path / "deskflow.sqlite3")
+
+
+@pytest.fixture
+def window(
+    application: QApplication, settings: QSettings, database: Database
+) -> Iterator[MainWindow]:
+    database.initialize()
+    database.save_setting(ApplicationSetting("demonstration", "1"))
+    widget = MainWindow(date(2026, 12, 11), settings, database=database)
     widget.show()
     application.processEvents()
+    assert wait_for(lambda: not widget.database_busy, 3000)
     yield widget
     widget.close()
 
@@ -91,17 +134,39 @@ def test_overview_displays_german_date_and_metrics(window: MainWindow) -> None:
 
 
 def test_navigation_and_placeholders(window: MainWindow) -> None:
-    assert len(window.nav_buttons) == 10
+    assert len(window.nav_buttons) == 16
     for name in NAVIGATION:
         button = window.nav_buttons[name]
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         assert window.stack.currentWidget() is window.pages[name]
         assert button.isChecked()
-        if name not in ("Übersicht", "Einstellungen"):
+        if name not in ("Übersicht", "Einstellungen", "Aufgaben", "Kalender"):
             assert window.pages[name].findChild(QLabel, "heading").text() == name
             assert (
                 window.pages[name].findChild(QLabel, "section").text() == "In Planung"
             )
+
+
+def test_company_navigation_in_small_window(window: MainWindow) -> None:
+    window.resize(Size.min_width, Size.min_height)
+    QTest.qWait(30)
+    scroll = window.navigation_scroll
+    assert scroll.verticalScrollBar().maximum() > 0
+    for name in (
+        "Mitarbeiter",
+        "Teams",
+        "Zeiterfassung",
+        "Messenger",
+        "Projekte",
+        "Dokumente",
+    ):
+        button = window.nav_buttons[name]
+        assert button.accessibleName() == name
+        assert window.search_results[name] == name
+        window.open_page(name)
+        assert button.visibleRegion().contains(button.rect().center())
+        assert window.pages[name].findChild(QLabel, "section").text() == "In Planung"
+    assert window.nav_buttons["Einstellungen"].isVisible()
 
 
 def test_search_and_quick_link(window: MainWindow) -> None:
@@ -234,7 +299,7 @@ def test_settings_and_geometry_are_restored(
     window.toggle_sidebar()
     window.resize(780, 700)
     window.close()
-    restored = MainWindow(settings=settings)
+    restored = MainWindow(settings=settings, database=window.database)
     restored.show()
     application.processEvents()
     try:
@@ -244,3 +309,173 @@ def test_settings_and_geometry_are_restored(
         assert (restored.width(), restored.height()) == (780, 700)
     finally:
         restored.close()
+
+
+def test_local_planner_workflows(
+    window: MainWindow, application: QApplication, settings: QSettings
+) -> None:
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert window.profile.text() == "Lokal"
+    assert window.overview.metrics["Aufgaben"].value.text() == "0"
+    assert "Wochenplanung · Kalender" not in window.search_results
+
+    tasks = window.planners["Aufgaben"]
+    window.open_page("Aufgaben")
+    tasks.create.click()
+    dialog = window._dialog
+    dialog.title.setText("Lokale Prüfung")
+    dialog.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert tasks.list.count() == 1
+    assert window.overview.metrics["Aufgaben"].value.text() == "1"
+    tasks.list.setCurrentRow(0)
+    tasks.edit.click()
+    dialog = window._dialog
+    dialog.title.setText("Überarbeitete Prüfung")
+    dialog.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert tasks.list.currentItem().text().startswith("Überarbeitete Prüfung")
+    tasks.complete.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert "Erledigt" in tasks.list.currentItem().text()
+    assert window.overview.metrics["Aufgaben"].value.text() == "0"
+
+    calendar = window.planners["Kalender"]
+    window.open_page("Kalender")
+    calendar.create.click()
+    dialog = window._dialog
+    dialog.title.setText("Lokaler Termin")
+    dialog.start.setDateTime(QDateTime(datetime(2026, 12, 12, 10, 0)))
+    dialog.end.setDateTime(dialog.start.dateTime())
+    dialog.submit.click()
+    assert dialog.error.isVisible()
+    dialog.end.setDateTime(dialog.start.dateTime().addSecs(3600))
+    dialog.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert window.overview.metrics["Kalender"].value.text() == "1"
+    calendar.list.setCurrentRow(0)
+    calendar.edit.click()
+    dialog = window._dialog
+    dialog.title.setText("Verschobener Termin")
+    dialog.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert calendar.list.currentItem().text().startswith("Verschobener Termin")
+
+    window.close()
+    restored = MainWindow(date(2026, 12, 11), settings, database=window.database)
+    restored.show()
+    try:
+        assert wait_for(lambda: not restored.database_busy, 3000)
+        assert not restored.preferences.demo.isChecked()
+        for name in ("Kalender", "Aufgaben"):
+            restored.open_page(name)
+            page = restored.planners[name]
+            assert page.list.count() == 1
+            page.list.setCurrentRow(0)
+            page.delete.click()
+            restored._dialog.reject()
+            application.processEvents()
+            assert page.list.count() == 1
+            page.delete.click()
+            restored._dialog.accept()
+            assert wait_for(lambda: not restored.database_busy, 3000)
+            assert page.list.count() == 0
+    finally:
+        restored.close()
+
+
+def test_database_startup_error_can_be_retried(
+    application: QApplication, settings: QSettings, database: Database
+) -> None:
+    database.path.write_bytes(b"keine SQLite-Datenbank")
+    widget = MainWindow(settings=settings, database=database)
+    widget.show()
+    try:
+        assert wait_for(lambda: not widget.database_busy, 3000)
+        assert widget.database_status.isVisible()
+        assert widget.database_retry.isVisible()
+        assert not widget.create.isEnabled()
+        database.path.unlink()
+        widget.database_retry.click()
+        assert wait_for(lambda: not widget.database_busy, 3000)
+        assert not widget.database_status.isVisible()
+        assert widget.create.isEnabled()
+        assert not widget.preferences.demo.isChecked()
+    finally:
+        widget.close()
+
+
+def test_demo_mode_hides_local_data_and_does_not_save_examples(
+    window: MainWindow,
+) -> None:
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    window.open_creation("Aufgaben")
+    window._dialog.title.setText("Lokale Inventarliste")
+    window._dialog.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    window.preferences.demo.setChecked(True)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert "Lokale Inventarliste · Aufgaben" not in window.search_results
+    assert not window.planners["Aufgaben"].create.isEnabled()
+    window.open_creation()
+    window._dialog.title.setText("Fiktiver Nachtrag")
+    window._dialog.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert "Fiktiver Nachtrag · Aufgaben" in window.search_results
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert "Fiktiver Nachtrag · Aufgaben" not in window.search_results
+    assert "Lokale Inventarliste · Aufgaben" in window.search_results
+    assert len(window.database.snapshot().tasks) == 1
+    assert not window.messages
+
+
+def test_overview_reads_local_metrics(
+    application: QApplication, settings: QSettings, database: Database
+) -> None:
+    database.initialize()
+    database.save_task(Task(title="Prüfung", due_on=date(2026, 12, 10)))
+    with database.transaction(write=True) as connection:
+        connection.execute(
+            "INSERT INTO emails (subject, sender, received_at) VALUES (?, ?, ?)",
+            ("Fiktive Rückfrage", "kontakt@example.invalid", "2026-12-11T08:30:00"),
+        )
+        connection.execute(
+            "INSERT INTO tickets (number, title) VALUES (?, ?)",
+            ("DF-1", "Fiktive Anfrage"),
+        )
+    widget = MainWindow(date(2026, 12, 11), settings, database=database)
+    widget.show()
+    try:
+        assert wait_for(lambda: not widget.database_busy, 3000)
+        assert widget.overview.metrics["E-Mails"].value.text() == "1"
+        assert widget.overview.metrics["Tickets"].value.text() == "1"
+        assert widget.overview.metrics["Aufgaben"].value.text() == "1"
+        assert "1 überfällig" in widget.overview.summary.text()
+        assert "Fiktive Rückfrage · E-Mails" in widget.search_results
+    finally:
+        widget.close()
+
+
+def test_database_lock_does_not_block_navigation(
+    application: QApplication, settings: QSettings, database: Database
+) -> None:
+    database.initialize()
+    with database.transaction(write=True):
+        widget = MainWindow(settings=settings, database=database)
+        widget.show()
+        try:
+            application.processEvents()
+            QTest.mouseClick(widget.nav_buttons["Kalender"], Qt.MouseButton.LeftButton)
+            assert widget.stack.currentWidget() is widget.pages["Kalender"]
+            assert widget.database_busy
+        except BaseException:
+            widget.close()
+            raise
+    try:
+        assert wait_for(lambda: not widget.database_busy, 3000)
+        assert widget.snapshot is not None
+    finally:
+        widget.close()

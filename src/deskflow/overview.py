@@ -12,7 +12,7 @@ from .components import (
     content_layout,
     label,
 )
-from .demo import Entry, demo_entries, format_date
+from .demo import Entry, format_date
 from .motion import Motion
 from .theme import Colors, Size, Space
 
@@ -31,10 +31,8 @@ class Overview(QWidget):
         super().__init__()
         self.setObjectName("overview")
         self.motion = motion
-        self.entries = {
-            name: list(entries) for name, entries in demo_entries(today).items()
-        }
-        self.completed_tasks = 2
+        self.entries: dict[str, list[Entry]] = {page: [] for page, *_ in METRICS}
+        self.completed_tasks = 0
         self.metrics: dict[str, MetricCard] = {}
         self.rows: dict[str, QVBoxLayout] = {}
 
@@ -42,8 +40,10 @@ class Overview(QWidget):
         hero, intro = card("hero", Space.lg)
         intro.setSpacing(Space.xxs)
         date_text = format_date(today, "dddd, d. MMMM yyyy")
-        intro.addWidget(label(date_text, "muted"))
-        intro.addWidget(label("Hallo, Sven!", "heading", wrap=True))
+        self.date_label = label(date_text, "muted")
+        intro.addWidget(self.date_label)
+        self.greeting = label("Dein Arbeitsbereich", "heading", wrap=True)
+        intro.addWidget(self.greeting)
         self.summary = label("", "muted", wrap=True)
         intro.addWidget(self.summary)
         layout.addWidget(hero)
@@ -73,6 +73,9 @@ class Overview(QWidget):
         self.set_available_width(Size.default_width - Size.sidebar)
         self._refresh_summary()
 
+    def set_date(self, today: date) -> None:
+        self.date_label.setText(format_date(today, "dddd, d. MMMM yyyy"))
+
     def set_available_width(self, width: int) -> None:
         self.metric_grid.arrange(4 if width >= Size.metric_breakpoint else 2)
         self.section_grid.arrange(2 if width >= Size.section_breakpoint else 1)
@@ -85,27 +88,43 @@ class Overview(QWidget):
     def show_progress(self) -> None:
         self.progress.update_value(self._progress_value())
 
-    def add_entry(self, page: str, entry: Entry) -> None:
-        self.entries[page].insert(0, entry)
-        self.rows[page].insertWidget(0, self._row(entry, divider=True))
-        self.metrics[page].set_number(self._count(page))
-        self._refresh_summary()
+    def display(
+        self,
+        entries: dict[str, list[Entry]],
+        completed: int,
+        *,
+        demo: bool,
+        overdue: int = 0,
+    ) -> None:
+        self.entries = entries
+        self.completed_tasks = completed
+        self.greeting.setText("Hallo, Sven!" if demo else "Dein Arbeitsbereich")
+        for page, rows in self.rows.items():
+            while rows.count():
+                widget = rows.takeAt(0).widget()
+                widget.hide()
+                widget.deleteLater()
+            visible = entries[page][:5]
+            if not visible:
+                rows.addWidget(label("Keine Einträge vorhanden.", "muted"))
+            for index, entry in enumerate(visible):
+                rows.addWidget(self._row(entry, divider=index < len(visible) - 1))
+            self.metrics[page].set_number(self._count(page))
+        self._refresh_summary(overdue)
         self.show_progress()
 
     def _count(self, page: str) -> int:
         return sum(entry.active for entry in self.entries[page])
 
     def _progress_value(self) -> int:
-        return round(
-            100
-            * self.completed_tasks
-            / (self.completed_tasks + self._count("Aufgaben"))
-        )
+        total = self.completed_tasks + self._count("Aufgaben")
+        return round(100 * self.completed_tasks / total) if total else 0
 
-    def _refresh_summary(self) -> None:
+    def _refresh_summary(self, overdue: int = 0) -> None:
         self.summary.setText(
-            f"In deinem Arbeitsbereich · {self._count('Kalender')} bevorstehende Termine"
+            f"{self._count('Kalender')} bevorstehende Termine"
             f" · {self._count('Aufgaben')} offene Aufgaben"
+            + (f" · {overdue} überfällig" if overdue else "")
         )
         self.progress_caption.setText(
             f"{self.completed_tasks} von {self.completed_tasks + self._count('Aufgaben')} erledigt"

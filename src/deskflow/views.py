@@ -35,6 +35,7 @@ def placeholder(name: str) -> QWidget:
 class Preferences(QWidget):
     theme_changed = Signal(bool)
     animations_changed = Signal(bool)
+    demo_changed = Signal(bool)
 
     def __init__(self) -> None:
         super().__init__()
@@ -48,6 +49,20 @@ class Preferences(QWidget):
         self.animations.toggled.connect(self.animations_changed.emit)
         contents.addWidget(self.dark)
         contents.addWidget(self.animations)
+        layout.addWidget(frame)
+        frame, contents = card()
+        contents.addWidget(label("Demonstration", "section"))
+        self.demo = QCheckBox("Demonstrationsmodus aktivieren")
+        self.demo.setEnabled(False)
+        self.demo.toggled.connect(self.demo_changed.emit)
+        contents.addWidget(self.demo)
+        contents.addWidget(
+            label(
+                "Zeigt fiktive Daten und blendet lokale Einträge aus.",
+                "muted",
+                wrap=True,
+            )
+        )
         layout.addWidget(frame)
         frame, contents = card()
         contents.addWidget(label("Verbindungen", "section"))

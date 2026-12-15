@@ -1,6 +1,17 @@
-from datetime import date
+from collections.abc import Callable
+from datetime import date, datetime
+from pathlib import Path
 
-from PySide6.QtCore import QPoint, QSettings, QSize, QStringListModel, Qt, QTimer
+from PySide6.QtCore import (
+    QPoint,
+    QSettings,
+    QSize,
+    QStandardPaths,
+    QStringListModel,
+    Qt,
+    QThreadPool,
+    QTimer,
+)
 from PySide6.QtGui import (
     QCloseEvent,
     QColor,
@@ -28,12 +39,22 @@ from PySide6.QtWidgets import (
 )
 
 from .components import ActionButton, SidebarFrame, card, label
-from .demo import Entry
+from .database import Database, Snapshot
+from .database_job import DatabaseJob, DatabaseResult
+from .demo import Entry, demo_entries, format_date
 from .icons import icon
+from .models import ApplicationSetting, Appointment, Task
 from .motion import Motion
 from .overview import Overview
+from .planner import (
+    DeleteDialog,
+    PlannerDialog,
+    PlannerPage,
+    appointment_entry,
+    task_entry,
+)
 from .theme import DARK, LIGHT, Size, Space, apply_theme
-from .views import CreateDialog, NoticesDialog, Preferences, placeholder
+from .views import CreateDialog, NoticesDialog, Preferences, StyledDialog, placeholder
 
 NAVIGATION = {
     "Übersicht": "home",
@@ -43,6 +64,12 @@ NAVIGATION = {
     "Aufgaben": "tasks",
     "Kontakte": "user",
     "Kundenverwaltung": "clients",
+    "Mitarbeiter": "employee",
+    "Teams": "team",
+    "Zeiterfassung": "clock",
+    "Messenger": "chat",
+    "Projekte": "folder",
+    "Dokumente": "file",
     "Wissensdatenbank": "book",
     "Auswertungen": "chart",
     "Einstellungen": "settings",
@@ -63,12 +90,34 @@ class OverviewScroll(QScrollArea):
 
 class MainWindow(QMainWindow):
     def __init__(
-        self, today: date | None = None, settings: QSettings | None = None
+        self,
+        today: date | None = None,
+        settings: QSettings | None = None,
+        *,
+        database: Database | None = None,
     ) -> None:
         super().__init__()
         self.settings = (
             settings if settings is not None else QSettings("DeskFlow", "DeskFlow")
         )
+        app_directory = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.AppLocalDataLocation
+        )
+        self.database = (
+            database
+            if database is not None
+            else Database(Path(app_directory) / "deskflow.sqlite3")
+        )
+        self.today = today
+        self.snapshot: Snapshot | None = None
+        self.demo_entries: dict[str, list[Entry]] = {}
+        self.database_result = DatabaseResult()
+        self.database_result.finished.connect(
+            self._database_finished, Qt.ConnectionType.QueuedConnection
+        )
+        self.database_busy = False
+        self.pending_message = ""
+        self.pending_editor: PlannerDialog | None = None
         self.setWindowTitle("DeskFlow")
         self.setMinimumSize(Size.min_width, Size.min_height)
         self.resize(Size.default_width, Size.default_height)
@@ -85,7 +134,7 @@ class MainWindow(QMainWindow):
         self.nav_group = QButtonGroup(self)
         self.messages: list[str] = []
         self._theme_overlay: QLabel | None = None
-        self._dialog: CreateDialog | NoticesDialog | None = None
+        self._dialog: StyledDialog | None = None
         self._ticket_number = 1043
 
         shell = QWidget()
@@ -98,6 +147,14 @@ class MainWindow(QMainWindow):
         workspace.setContentsMargins(0, 0, 0, 0)
         workspace.setSpacing(0)
         workspace.addWidget(self._toolbar())
+        self.database_status, status_layout = card(padding=Space.xs)
+        self.database_message = label("", "muted", wrap=True)
+        status_layout.addWidget(self.database_message)
+        self.database_retry = ActionButton(self.motion, "Erneut versuchen")
+        self.database_retry.clicked.connect(self._initialize_database)
+        status_layout.addWidget(self.database_retry)
+        workspace.addWidget(self.database_status)
+        self.database_status.hide()
         self.stack = QStackedWidget()
         workspace.addWidget(self.stack, 1)
         shell_layout.addLayout(workspace, 1)
@@ -108,15 +165,27 @@ class MainWindow(QMainWindow):
         self.preferences = Preferences()
         self.preferences.theme_changed.connect(self.set_dark_mode)
         self.preferences.animations_changed.connect(self.set_animations)
+        self.preferences.demo_changed.connect(self.set_demo)
+        self.planners = {
+            name: PlannerPage(name, self.motion) for name in ("Aufgaben", "Kalender")
+        }
+        for name, planner in self.planners.items():
+            planner.create_requested.connect(lambda page=name: self.open_creation(page))
+            planner.edit_requested.connect(self._edit_record)
+            planner.delete_requested.connect(self._confirm_delete)
+        self.planners["Aufgaben"].complete_requested.connect(self._complete_task)
         for page in NAVIGATION:
             if page == "Übersicht":
                 scroll = OverviewScroll(self.overview)
             else:
                 scroll = QScrollArea()
                 scroll.setWidgetResizable(True)
-                scroll.setWidget(
-                    self.preferences if page == "Einstellungen" else placeholder(page)
-                )
+                if page == "Einstellungen":
+                    scroll.setWidget(self.preferences)
+                elif page in self.planners:
+                    scroll.setWidget(self.planners[page])
+                else:
+                    scroll.setWidget(placeholder(page))
             scroll.setFrameShape(QFrame.Shape.NoFrame)
             self.pages[page] = scroll
             self.stack.addWidget(scroll)
@@ -145,6 +214,10 @@ class MainWindow(QMainWindow):
         geometry = self.settings.value("fenster/geometrie")
         if geometry:
             self.restoreGeometry(geometry)
+        self._initialize_database()
+        self.day_timer = QTimer(self)
+        self.day_timer.timeout.connect(self._refresh_time)
+        self.day_timer.start(60_000)
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
@@ -182,6 +255,20 @@ class MainWindow(QMainWindow):
         layout.addLayout(branding)
         layout.addSpacing(Space.md)
 
+        self.navigation_scroll = QScrollArea()
+        self.navigation_scroll.setObjectName("navigation")
+        self.navigation_scroll.setWidgetResizable(True)
+        self.navigation_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.navigation_scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        entries = QWidget()
+        buttons = QVBoxLayout(entries)
+        buttons.setContentsMargins(0, 0, 0, 0)
+        buttons.setSpacing(Space.xxs)
+        self.navigation_scroll.setWidget(entries)
+        layout.addWidget(self.navigation_scroll, 1)
+
         for name, symbol in NAVIGATION.items():
             button = ActionButton(self.motion, name, symbol)
             button.setProperty("nav", True)
@@ -194,8 +281,10 @@ class MainWindow(QMainWindow):
             self.nav_group.addButton(button)
             self.nav_buttons[name] = button
             if name == "Einstellungen":
-                layout.addStretch()
-            layout.addWidget(button)
+                layout.addWidget(button)
+            else:
+                buttons.addWidget(button)
+        buttons.addStretch()
         return sidebar
 
     def _toolbar(self) -> QFrame:
@@ -235,8 +324,8 @@ class MainWindow(QMainWindow):
 
         self.create = ActionButton(self.motion, "Erstellen", "plus", "primary")
         self.create.setAccessibleName("Schnellerstellung")
-        self.create.setToolTip("Aufgabe oder Ticket erstellen")
-        self.create.clicked.connect(self.open_creation)
+        self.create.setToolTip("Aufgabe oder Termin erstellen")
+        self.create.clicked.connect(lambda: self.open_creation())
         layout.addWidget(self.create)
         self.notifications = ActionButton(self.motion, "", "bell")
         self.notifications.setAccessibleName("Benachrichtigungen")
@@ -245,13 +334,12 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.notifications)
 
         self.profile = QToolButton()
-        self.profile.setText("Sven")
-        self.profile.setAccessibleName("Profil von Sven")
+        self.profile.setText("Lokal")
+        self.profile.setAccessibleName("Lokales Profil")
         self.profile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.profile.setMinimumHeight(Size.button)
         self.profile.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         profile_menu = QMenu(self.profile)
-        profile_menu.addAction("Fiktives Demoprofil").setEnabled(False)
         self.theme_action = profile_menu.addAction("Dunkler Darstellungsmodus")
         self.theme_action.setCheckable(True)
         self.theme_action.triggered.connect(self.set_dark_mode)
@@ -307,6 +395,8 @@ class MainWindow(QMainWindow):
             if self.isVisible():
                 self.motion.fade_in(page.widget())
         self.nav_buttons[name].setChecked(True)
+        if name != "Einstellungen":
+            self.navigation_scroll.ensureWidgetVisible(self.nav_buttons[name], 0, 0)
         self.search.clear()
         if focus:
             page.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -347,21 +437,237 @@ class MainWindow(QMainWindow):
             if not matches:
                 self.show_notice("Kein passender Eintrag gefunden.", retain=False)
 
-    def open_creation(self) -> None:
-        dialog = CreateDialog(self, self.colors, self.motion)
-        dialog.submitted.connect(self._create_entry)
+    def open_creation(self, page: str | None = None) -> None:
+        if self.database_busy or self.snapshot is None:
+            return
+        if self.snapshot.demo:
+            dialog = CreateDialog(self, self.colors, self.motion)
+            dialog.submitted.connect(self._create_demo_entry)
+            self._open_dialog(dialog)
+        else:
+            self._open_editor(page)
+
+    def _open_editor(
+        self, page: str | None, record: Task | Appointment | None = None
+    ) -> None:
+        dialog = PlannerDialog(self, self.colors, self.motion, page, record)
+        dialog.submitted.connect(self._save_record)
         self._open_dialog(dialog)
+
+    def _edit_record(self, record: Task | Appointment) -> None:
+        self._open_editor(
+            "Aufgaben" if isinstance(record, Task) else "Kalender", record
+        )
+
+    def _save_record(self, record: Task | Appointment) -> None:
+        editor = self._dialog
+        if isinstance(editor, PlannerDialog):
+            editor.set_saving(True)
+            self.pending_editor = editor
+        if isinstance(record, Task):
+            self._run_database(
+                lambda: self.database.save_task(record), "Aufgabe gespeichert."
+            )
+        else:
+            self._run_database(
+                lambda: self.database.save_appointment(record), "Termin gespeichert."
+            )
+
+    def _complete_task(self, record: Task) -> None:
+        if record.id is not None:
+            self._run_database(
+                lambda: self.database.complete_task(record.id), "Aufgabe abgeschlossen."
+            )
+
+    def _confirm_delete(self, record: Task | Appointment) -> None:
+        record_id = record.id
+        if record_id is None:
+            return
+        dialog = DeleteDialog(self, self.colors, self.motion, record.title)
+        if isinstance(record, Task):
+            dialog.accepted.connect(
+                lambda: self._run_database(
+                    lambda: self.database.delete_task(record_id), "Aufgabe gelöscht."
+                )
+            )
+        else:
+            dialog.accepted.connect(
+                lambda: self._run_database(
+                    lambda: self.database.delete_appointment(record_id),
+                    "Termin gelöscht.",
+                )
+            )
+        self._open_dialog(dialog)
+
+    def _initialize_database(self) -> None:
+        message = "Lokale Daten werden geladen …"
+        self.database_message.setText(message)
+        self.database_status.show()
+        for planner in self.planners.values():
+            planner.display((), [], message)
+        self._run_database(self.database.initialize)
+
+    def _run_database(
+        self, operation: Callable[[], Snapshot], message: str = ""
+    ) -> None:
+        if self.database_busy:
+            return
+        self.database_busy = True
+        self.pending_message = message
+        self.database_retry.hide()
+        self._sync_data_controls()
+        QThreadPool.globalInstance().start(DatabaseJob(operation, self.database_result))
+
+    def _database_finished(self, snapshot: Snapshot | None, error: str) -> None:
+        self.database_busy = False
+        editor, self.pending_editor = self.pending_editor, None
+        self.database_status.setVisible(bool(error))
+        if error:
+            self.database_message.setText(error)
+            if self.snapshot is None:
+                self.database_retry.show()
+                for planner in self.planners.values():
+                    planner.display((), [], "Lokale Daten sind nicht verfügbar.")
+            if editor is not None:
+                editor.set_saving(False)
+                editor.error.setText(error)
+                editor.error.show()
+        elif snapshot is not None:
+            if self.snapshot is not None and snapshot.demo != self.snapshot.demo:
+                self.messages.clear()
+                self.notifications.setAccessibleDescription("Keine Benachrichtigungen")
+                self.toast_timer.stop()
+                self.toast.hide()
+            self.snapshot = snapshot
+            self._render_data()
+            if editor is not None:
+                editor.set_saving(False)
+                editor.accept()
+            if self.pending_message:
+                self.show_notice(self.pending_message)
+        self.pending_message = ""
+        self._sync_data_controls()
+
+    def set_demo(self, enabled: bool) -> None:
+        self._run_database(
+            lambda: self.database.save_setting(
+                ApplicationSetting("demonstration", str(int(enabled)))
+            )
+        )
+
+    def _sync_data_controls(self) -> None:
+        available = self.snapshot is not None and not self.database_busy
+        demo = self.snapshot is not None and self.snapshot.demo
+        previous = self.preferences.demo.blockSignals(True)
+        self.preferences.demo.setChecked(demo)
+        self.preferences.demo.blockSignals(previous)
+        self.preferences.demo.setEnabled(available)
+        self.create.setEnabled(available)
+        for planner in self.planners.values():
+            planner.set_available(available and not demo)
+
+    def _refresh_time(self) -> None:
+        if self.snapshot is not None and not self.snapshot.demo:
+            self._render_data()
+
+    def _render_data(self) -> None:
+        snapshot = self.snapshot
+        if snapshot is None:
+            return
+        today = self.today or date.today()
+        self.overview.set_date(today)
+        self.profile.setText("Sven" if snapshot.demo else "Lokal")
+        self.profile.setAccessibleName(
+            "Profil von Sven" if snapshot.demo else "Lokales Profil"
+        )
+        self.create.setToolTip(
+            "Beispielaufgabe oder Beispielticket erstellen"
+            if snapshot.demo
+            else "Aufgabe oder Termin erstellen"
+        )
+        if snapshot.demo:
+            if not self.demo_entries:
+                self.demo_entries = {
+                    name: list(entries) for name, entries in demo_entries(today).items()
+                }
+            self.overview.display(self.demo_entries, 2, demo=True)
+            for name, planner in self.planners.items():
+                planner.display(
+                    (),
+                    self.demo_entries[name],
+                    "Demonstrationsmodus · fiktive Einträge",
+                )
+        else:
+            self.demo_entries.clear()
+            self._ticket_number = 1043
+            tasks = [task_entry(task, today) for task in snapshot.tasks]
+            appointments = [
+                appointment_entry(appointment) for appointment in snapshot.appointments
+            ]
+            now = datetime.combine(today, datetime.now().time())
+            upcoming = [
+                entry
+                for appointment, entry in zip(
+                    snapshot.appointments, appointments, strict=True
+                )
+                if appointment.ends_at > now
+            ]
+            entries = {
+                "Aufgaben": [entry for entry in tasks if entry.active],
+                "Kalender": upcoming,
+                "E-Mails": [
+                    Entry(
+                        email.subject,
+                        f"{email.sender} · {format_date(email.received_at.date(), 'dd.MM.yyyy')}",
+                        "Ungelesen" if email.unread else "Gelesen",
+                        email.unread,
+                    )
+                    for email in snapshot.emails
+                ],
+                "Tickets": [
+                    Entry(
+                        ticket.title,
+                        ticket.number,
+                        {
+                            "offen": "Offen",
+                            "in_bearbeitung": "In Arbeit",
+                            "geschlossen": "Geschlossen",
+                        }[ticket.status],
+                        ticket.status != "geschlossen",
+                    )
+                    for ticket in snapshot.tickets
+                ],
+            }
+            overdue = sum(
+                task.due_on is not None and task.due_on < today and not task.completed
+                for task in snapshot.tasks
+            )
+            self.overview.display(
+                entries,
+                sum(task.completed for task in snapshot.tasks),
+                demo=False,
+                overdue=overdue,
+            )
+            self.planners["Aufgaben"].display(
+                snapshot.tasks, tasks, "" if tasks else "Keine Aufgaben vorhanden."
+            )
+            self.planners["Kalender"].display(
+                snapshot.appointments,
+                appointments,
+                "" if appointments else "Keine Termine vorhanden.",
+            )
+        self._refresh_search()
 
     def open_notifications(self) -> None:
         self._open_dialog(NoticesDialog(self, self.colors, self.motion, self.messages))
 
-    def _open_dialog(self, dialog: CreateDialog | NoticesDialog) -> None:
+    def _open_dialog(self, dialog: StyledDialog) -> None:
         self._dialog = dialog
         dialog.finished.connect(dialog.deleteLater)
         dialog.finished.connect(lambda: setattr(self, "_dialog", None))
         dialog.open()
 
-    def _create_entry(self, page: str, title: str) -> None:
+    def _create_demo_entry(self, page: str, title: str) -> None:
         if page == "Tickets":
             detail = f"#DF-{self._ticket_number} · Gerade erstellt"
             self._ticket_number += 1
@@ -369,8 +675,8 @@ class MainWindow(QMainWindow):
         else:
             detail = "Ohne Fälligkeit"
             noun = "Aufgabe"
-        self.overview.add_entry(page, Entry(title, detail, "Offen"))
-        self._refresh_search()
+        self.demo_entries[page].insert(0, Entry(title, detail, "Offen"))
+        self._render_data()
         self.show_notice(f"{noun} erstellt · {title}")
 
     def _toast_position(self) -> QPoint:

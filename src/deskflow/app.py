@@ -1,7 +1,7 @@
 import sys
 from importlib.metadata import version
 
-from PySide6.QtCore import QLocale
+from PySide6.QtCore import QLibraryInfo, QLocale, QThreadPool, QTranslator
 from PySide6.QtWidgets import QApplication
 
 from .window import MainWindow
@@ -13,6 +13,16 @@ def main() -> int:
     app.setApplicationName("DeskFlow")
     app.setApplicationVersion(version("deskflow"))
     app.setStyle("Fusion")
+    translator = QTranslator(app)
+    if translator.load(
+        QLocale(),
+        "qtbase",
+        "_",
+        QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath),
+    ):
+        app.installTranslator(translator)
     window = MainWindow()
     window.show()
-    return app.exec()
+    result = app.exec()
+    QThreadPool.globalInstance().waitForDone()
+    return result

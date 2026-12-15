@@ -122,7 +122,8 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
         QMainWindow, QStackedWidget, QScrollArea, QWidget#overview {{
             background: {c.background}; border: 0;
         }}
-        QFrame#sidebar, QFrame#toolbar, QFrame#card, QFrame#toast, QDialog {{
+        QScrollArea#navigation, QFrame#sidebar, QFrame#toolbar,
+        QFrame#card, QFrame#toast, QDialog {{
             background: {c.surface};
         }}
         QFrame#sidebar {{ border-right: 1px solid {c.border}; }}
@@ -151,7 +152,7 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
         QLabel#badge[tone="warning"] {{ background: {c.background}; color: {c.warning_text}; }}
         QLabel#badge[tone="error"] {{ background: {c.background}; color: {c.error_text}; }}
         QFrame#divider {{ background: {c.border}; }}
-        QPushButton, QToolButton, QLineEdit, QComboBox {{
+        QPushButton, QToolButton, QLineEdit, QComboBox, QDateTimeEdit {{
             background: {c.surface}; border: 1px solid {c.border};
             border-radius: {Size.control_radius}px;
             padding: {s.xs}px {s.sm}px;
@@ -160,7 +161,7 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
             background: transparent;
         }}
         QPushButton:checked {{ color: {c.accent_text}; font-weight: 650; }}
-        QPushButton:focus, QToolButton:focus, QLineEdit:focus, QComboBox:focus {{
+        QPushButton:focus, QToolButton:focus, QLineEdit:focus, QComboBox:focus, QDateTimeEdit:focus {{
             border: 1px solid {c.primary};
         }}
         QPushButton[nav="true"] {{ text-align: left; }}

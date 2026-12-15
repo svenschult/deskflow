@@ -9,6 +9,12 @@ from PySide6.QtSvg import QSvgRenderer
 from .theme import Size
 
 PATHS = {
+    "employee": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M12 3v4M6 17q3-5 6 0m3-6h3m-3 4h3"/><circle cx="9" cy="11" r="2"/>',
+    "team": '<circle cx="9" cy="8" r="3"/><path d="M2 20a7 7 0 0 1 14 0M15 5a3 3 0 0 1 0 6m2 3q5 1 5 6"/>',
+    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+    "chat": '<path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-5 3v-3q-1 0-1-2V6q0-2 2-2zM7 9h10M7 13h6"/>',
+    "folder": '<path d="M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 10h18"/>',
+    "file": '<path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/>',
     "home": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     "ticket": '<path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM14 5v2m0 4v2m0 4v2"/>',
