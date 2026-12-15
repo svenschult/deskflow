@@ -24,6 +24,9 @@ deskflow = "deskflow.app:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+deskflow = ["resources/*.png", "resources/*.ico"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

@@ -12,6 +12,8 @@ from PySide6.QtCore import (
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
 
 FAST = 140
+HOVER_DELAY = 160
+NOTICE_DURATION = 4200
 STANDARD = 200
 SLOW = 260
 
@@ -106,7 +108,7 @@ class Motion(QObject):
         self._start(target, name, animation, duration, done)
 
     def fade_in(self, widget: QWidget) -> None:
-        if not self.enabled:
+        if not self.enabled or not widget.isVisible():
             return
         previous = widget.graphicsEffect()
         if previous is not None:

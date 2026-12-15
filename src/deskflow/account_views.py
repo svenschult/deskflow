@@ -208,8 +208,21 @@ class Directory(QWidget):
                     primary=kind == "Konto erstellen",
                 )
             )
+        actions.addWidget(button(self, "Sitzungen widerrufen", self.revoke, "lock"))
         body.addLayout(actions)
         self.table.cellDoubleClicked.connect(lambda: self.edit("Konto bearbeiten"))
+
+    def revoke(self) -> None:
+        index = self.table.currentRow()
+        if index < 0:
+            self.host.message.setText("Zuerst ein Konto auswählen.")
+            return
+        if confirm(self, "Alle Sitzungen des ausgewählten Kontos beenden?"):
+            self.host.call(
+                "POST",
+                f"users/{self.rows[index]['id']}/revoke",
+                lambda _: self.host.message.setText("Sitzungen widerrufen."),
+            )
 
     def search(self) -> None:
         params = {"q": self.query.text()}

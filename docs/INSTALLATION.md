@@ -70,6 +70,12 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/status
 
 In den Einstellungen den Mehrbenutzerbetrieb aktivieren. Die voreingestellte Adresse ist `http://127.0.0.1:8000`. Bei einem Serverneustart die Datenbankvariablen erneut bereitstellen. Uvicorn mit Strg+C beenden.
 
+### Bestehenden Server aktualisieren
+
+Server anhalten, Sicherung prüfen und mit den oben gesetzten Datenbankvariablen `.\.venv\Scripts\python.exe -m alembic upgrade head` ausführen. Revision `0002` ergänzt `backend_credentials` und `backend_approvals`. Konten, Rollen und lokale SQLite-Daten bleiben erhalten. Server und Desktop gemeinsam aktualisieren. Bestehende Administratoren richten beim ersten Öffnen von **Backend** ihr eigenes zusätzliches Passwort ein.
+
+Bei vergessenem Administratorpasswort an einer geschützten Serverkonsole mit Datenbankzugriff `.\.venv\Scripts\python.exe -m deskflow.server.recover` ausführen. Das aktive Administratorkonto, sein reguläres Passwort und zweimal das neue Administratorpasswort eingeben. Ein ausstehender Erstpasswortwechsel muss vorher abgeschlossen sein. Alle Sitzungen dieses Kontos enden.
+
 ## Späterer Betrieb unter Linux und Windows
 
 Die Servermodule benötigen keine laufende Qt-Oberfläche. Unter Linux mit Python 3.13 nach Bereitstellung der geschützten Datenbankkonfiguration im Projektverzeichnis ausführen.

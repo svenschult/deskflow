@@ -1,5 +1,13 @@
 from PySide6.QtCore import Property, QEvent, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QEnterEvent, QPainter, QPaintEvent
+from PySide6.QtGui import (
+    QColor,
+    QEnterEvent,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -24,8 +32,54 @@ def label(text: str, role: str, *, wrap: bool = False) -> QLabel:
     return widget
 
 
+class Hero(QFrame):
+    """Lichtbänder auf der rechten Seite, ohne laufende Neuberechnung im Leerlauf."""
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        colors = getattr(self.window(), "colors", LIGHT)
+        w, h = self.width(), self.height()
+        if w < Size.section_breakpoint:
+            return
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            clip = QPainterPath()
+            clip.addRoundedRect(QRectF(self.rect()), Size.card_radius, Size.card_radius)
+            p.setClipPath(clip)
+            for i, base in enumerate((colors.secondary, colors.primary, colors.accent)):
+                ribbon = QPainterPath()
+                ribbon.moveTo(w * 0.38, h * 1.35)
+                ribbon.cubicTo(
+                    w * 0.68,
+                    h * (1.1 - i * 0.52),
+                    w * 0.81,
+                    h * (1.2 + i * 0.2),
+                    w * 1.04,
+                    -h * 0.35,
+                )
+                ribbon.lineTo(w * 1.05, h * (0.45 + i * 0.25))
+                ribbon.cubicTo(
+                    w * 0.79, h * 1.7, w * 0.66, h * 0.72, w * 0.38, h * 1.35
+                )
+                shade = QLinearGradient(w * 0.38, 0, w, h)
+                for stop, alpha in (
+                    (0, 0),
+                    (0.55, Size.shade),
+                    (0.8, Size.glow),
+                    (1, Size.glint),
+                ):
+                    color = QColor(base)
+                    color.setAlpha(alpha)
+                    shade.setColorAt(stop, color)
+                p.fillPath(ribbon, shade)
+                edge = QColor(LIGHT.surface)
+                edge.setAlpha(Size.glint)
+                p.setPen(QPen(edge, 1))
+                p.drawPath(ribbon)
+
+
 def card(role: str = "card", padding: int = Space.md) -> tuple[QFrame, QVBoxLayout]:
-    frame = QFrame()
+    frame = Hero() if role == "hero" else QFrame()
     frame.setObjectName(role)
     layout = QVBoxLayout(frame)
     layout.setContentsMargins(padding, padding, padding, padding)
@@ -54,6 +108,7 @@ class ActionButton(QPushButton):
         self.symbol = symbol
         self.colors = LIGHT
         self.hover = 0.0
+        self.nav_opacity = 1.0
         self.setObjectName(role)
         self.setProperty("animated", True)
         self.setIconSize(QSize(Size.icon, Size.icon))
@@ -99,7 +154,11 @@ class ActionButton(QPushButton):
         if not self.isEnabled():
             base, target = colors.background, colors.background
         elif self.objectName() == "primary":
-            base, target, amount = colors.primary, colors.text, self.hover * 0.14
+            base, target, amount = (
+                colors.primary,
+                colors.text,
+                self.hover * Size.hover_strength,
+            )
         elif self.objectName() == "metric":
             radius = Size.card_radius
         elif self.isChecked():
@@ -113,9 +172,45 @@ class ActionButton(QPushButton):
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(fill)
+            if self.property("nav") and not self.isChecked() and not amount:
+                painter.setBrush(fill)
+            else:
+                gradient = QLinearGradient(0, 0, self.height() * 0.22, self.height())
+                light = fill.lighter(round(100 + 100 * Size.shine))
+                if self.objectName() != "primary":
+                    fill.setAlpha(Size.button_alpha)
+                gradient.setColorAt(0, light)
+                if self.objectName() == "metric":
+                    glow = QColor(colors.secondary)
+                    glow.setAlpha(Size.card_shadow)
+                    gradient.setColorAt(Size.sheen, light)
+                    gradient.setColorAt(0, glow)
+                gradient.setColorAt(0.45, fill)
+                gradient.setColorAt(1, fill.darker(103))
+                painter.setBrush(gradient)
             painter.drawRoundedRect(QRectF(self.rect()), radius, radius)
+            if self.property("nav") and self.isChecked():
+                painter.setBrush(QColor(colors.accent))
+                painter.drawRoundedRect(
+                    0,
+                    Space.xs,
+                    Space.xxs,
+                    self.height() - 2 * Space.xs,
+                    Space.xxs / 2,
+                    Space.xxs / 2,
+                )
         super().paintEvent(event)
+        if self.property("nav") and self.nav_opacity:
+            with QPainter(self) as painter:
+                painter.setOpacity(self.nav_opacity)
+                painter.setPen(
+                    QColor(colors.accent_text if self.isChecked() else colors.text)
+                )
+                painter.drawText(
+                    self.rect().adjusted(Size.logo, 0, 0, 0),
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    self.accessibleName(),
+                )
 
 
 class MetricCard(ActionButton):

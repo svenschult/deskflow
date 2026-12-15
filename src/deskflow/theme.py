@@ -22,11 +22,17 @@ class Colors:
     error_text: str
     hero_end: str
     shadow: str
+    secondary: str
+    accent: str
+    glass: str
+    reflection: str
+    rim: str
+    mist: str
     on_primary: str = "#FFFFFF"
 
 
 LIGHT = Colors(
-    "#F2F5FA",
+    "#EFF3FC",
     "#FFFFFF",
     "#4F46E5",
     "#059669",
@@ -42,24 +48,36 @@ LIGHT = Colors(
     "#B91C1C",
     "#F8F9FF",
     "#293247",
+    "#7254CE",
+    "#0369A1",
+    "rgba(255,255,255,204)",
+    "rgba(255,255,255,252)",
+    "rgba(99,113,172,46)",
+    "#DDECFD",
 )
 DARK = Colors(
-    "#0C111B",
-    "#151C2A",
+    "#0C1424",
+    "#141F35",
     "#6366F1",
     "#34D399",
     "#FB923C",
     "#EF4444",
     "#F1F4FC",
     "#ABB8CF",
-    "#303C52",
-    "#24264D",
-    "#B9BAFF",
+    "#354660",
+    "#292D56",
+    "#C5C6FF",
     "#6EE7B7",
     "#FDBA74",
     "#FCA5A5",
-    "#181F35",
+    "#143452",
     "#000000",
+    "#A78BFA",
+    "#38BDF8",
+    "rgba(20,31,53,208)",
+    "rgba(52,70,105,202)",
+    "rgba(169,196,255,53)",
+    "#172747",
     "#080C18",
 )
 
@@ -83,12 +101,26 @@ class Type:
 
 
 class Size:
+    logo = 48
+    login_logo = 80
+    tile_width = 274
+    tile_height = 130
+    shine = 0.075
+    hover_strength = 0.14
+    button_alpha = 224
+    card_shadow = 28
+    glint = 68
+    glow = 104
+    shade = 36
+    sheen = 0.16
+    backend_idle = 300000
+    backend_limit = 900000
     icon = 18
     button = 38
     control_radius = 9
     card_radius = 15
-    sidebar = 216
-    sidebar_compact = 68
+    sidebar = 238
+    sidebar_compact = 72
     min_width = 760
     min_height = 530
     default_width = 1320
@@ -119,8 +151,9 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
     widget.setPalette(palette)
     widget.setStyleSheet(f"""
         QWidget {{ color: {c.text}; font: {t.body}pt "Segoe UI"; }}
-        QMainWindow, QStackedWidget, QScrollArea, QWidget#overview, QWidget#serverPage {{
-            background: {c.background}; border: 0;
+        QMainWindow {{ background: {c.background}; }}
+        QStackedWidget, QScrollArea, QWidget#overview, QWidget#serverPage, QWidget#workspacePage {{
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 {c.mist},stop:0.46 {c.background},stop:1 {c.tint}); border: 0;
         }}
         QWidget#navigationEntries, QWidget#navigationViewport,
         QScrollArea#navigation, QFrame#sidebar, QFrame#toolbar,
@@ -128,15 +161,16 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
             background: {c.surface};
         }}
         QFrame#sidebar {{ border-right: 1px solid {c.border}; }}
-        QFrame#toolbar {{ border-bottom: 1px solid {c.border}; }}
+        QFrame#toolbar, QDialog {{ background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 {c.reflection},stop:1 {c.surface}); border-bottom: 1px solid {c.rim}; }}
         QFrame#card, QFrame#toast {{
-            border: 1px solid {c.border}; border-bottom: 2px solid {c.border};
+            background:qlineargradient(x1:0,y1:0,x2:0.45,y2:1,stop:0 {c.reflection},stop:0.32 {c.glass},stop:1 {c.surface});
+            border: 1px solid {c.rim}; border-top-color:{c.reflection};
             border-radius: {Size.card_radius}px;
         }}
         QFrame#hero {{
             background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                stop:0 {c.tint}, stop:1 {c.hero_end});
-            border: 1px solid {c.border}; border-radius: {Size.card_radius}px;
+                stop:0 {c.reflection},stop:0.42 {c.tint}, stop:1 {c.hero_end});
+            border: 1px solid {c.rim}; border-radius: {Size.card_radius}px;
         }}
         QLabel#brand {{ font-size: {t.brand}pt; font-weight: 700; }}
         QLabel#heading {{ font-size: {t.title}pt; font-weight: 700; }}
@@ -153,7 +187,7 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
         QLabel#badge[tone="warning"] {{ background: {c.background}; color: {c.warning_text}; }}
         QLabel#badge[tone="error"] {{ background: {c.background}; color: {c.error_text}; }}
         QFrame#divider {{ background: {c.border}; }}
-        QPushButton, QToolButton, QLineEdit, QComboBox, QDateTimeEdit {{
+        QPushButton, QToolButton, QLineEdit, QComboBox, QDateTimeEdit, QSpinBox {{
             background: {c.surface}; border: 1px solid {c.border};
             border-radius: {Size.control_radius}px;
             padding: {s.xs}px {s.sm}px;
@@ -162,7 +196,7 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
             background: transparent;
         }}
         QPushButton:checked {{ color: {c.accent_text}; font-weight: 650; }}
-        QPushButton:focus, QToolButton:focus, QLineEdit:focus, QComboBox:focus, QDateTimeEdit:focus {{
+        QPushButton:focus, QToolButton:focus, QLineEdit:focus, QComboBox:focus, QDateTimeEdit:focus, QSpinBox:focus {{
             border: 1px solid {c.primary};
         }}
         QPushButton[nav="true"] {{ text-align: left; }}
@@ -189,7 +223,7 @@ def apply_theme(widget: QWidget, colors: Colors) -> None:
         QProgressBar {{
             background: {c.border}; border: 0; border-radius: {s.xxs}px;
         }}
-        QProgressBar::chunk {{ background: {c.primary}; border-radius: {s.xxs}px; }}
+        QProgressBar::chunk {{ background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 {c.secondary},stop:0.5 {c.primary},stop:1 {c.accent}); border-radius: {s.xxs}px; }}
         QScrollBar:vertical {{
             background: {c.background}; width: {s.sm}px; margin: 0;
         }}

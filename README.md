@@ -2,6 +2,8 @@
 
 DeskFlow ist eine deutschsprachige Windows-Anwendung für persönliche Organisation und den Aufbau eines gemeinsamen Helpdesks. Aufgaben und Termine lassen sich ohne Server verwalten. Für den Mehrbenutzerbetrieb entsteht eine getrennte Konten- und Rechteverwaltung.
 
+![DeskFlow](src/deskflow/resources/deskflow-logo-128.png)
+
 ## Aktueller Entwicklungsstand
 
 Die veröffentlichte Version und die Paketversion sind 0.2.0. Der Arbeitsstand für 0.3.0 enthält den ersten Serverbetrieb. Die folgenden Beschreibungen und Screenshots beziehen sich auf diesen unveröffentlichten Stand. Für die Erprobung sind ausschließlich fiktive Daten vorgesehen.
@@ -12,10 +14,10 @@ Die veröffentlichte Version und die Paketversion sind 0.2.0. Der Arbeitsstand f
 | --- | --- |
 | Einzelplatz | Aufgaben mit optionaler Fälligkeit anlegen, ändern, abschließen und löschen. Termine mit Beginn und Ende verwalten. |
 | Übersicht | Lokale Termine, offene und überfällige Aufgaben sowie Kennzahlen aus lokalen E-Mail- und Ticketdatensätzen anzeigen. Suche und Schnellzugriffe öffnen die zugehörigen Bereiche. |
-| Darstellung | Heller und dunkler Modus, abschaltbare Animationen, gespeicherte Fenstergröße und einklappbare Navigation. Im lokalen Demonstrationsmodus stehen fiktive Beispiele bereit. |
+| Darstellung | Heller und dunkler Modus, abschaltbare Animationen, gespeicherte Fenstergröße und Glasflächen mit automatischer, kompakter oder angehefteter Navigation. Im lokalen Demonstrationsmodus stehen fiktive Beispiele bereit. |
 | Verbindung | Betriebsart und Serveradresse auswählen, Erreichbarkeit testen, anmelden und abmelden. |
 | Serverkonto | Eigenes Profil und Passwort ändern. Der Server prüft Sitzungen und Rollen. |
-| Administration | Konten suchen, filtern, anlegen, bearbeiten, sperren und reaktivieren. Passwörter zurücksetzen, Rollen zuweisen, vorbereitete Rechte konfigurieren, Sitzungsdauer festlegen und Sicherheitsereignisse einsehen. |
+| Administration | Eigenes Backend-Fenster mit zusätzlichem persönlichen Administratorpasswort und zeitlich begrenzter Freigabe. Sitzungen widerrufen, Konten suchen, filtern, anlegen, bearbeiten, sperren und reaktivieren. Passwörter zurücksetzen, Rollen zuweisen, vorbereitete Rechte konfigurieren, Sitzungsdauer festlegen und Sicherheitsereignisse einsehen. |
 
 ## Geplante Funktionen
 
@@ -45,6 +47,8 @@ Python 3.13, PySide6 und SQLite bilden den Einzelplatz. HTTPX und keyring verbin
 | --- | --- |
 | Darstellung | [Dunkler Modus](docs/uebersicht-dunkel.png) |
 | Verbindung | [Betriebsart](docs/betriebsart.png), [Serveradresse](docs/server.png), [Anmeldung](docs/anmeldung.png) |
+| Navigation | [Kompakt](docs/navigation-kompakt.png), [Persönliche Einstellungen](docs/einstellungen.png) |
+| Backend | [Freigabe](docs/backend-anmeldung.png), [Kacheln hell](docs/backend.png), [Kacheln dunkel](docs/backend-dunkel.png) |
 | Administration | [Benutzerverwaltung](docs/benutzer.png), [Rollen und Rechte](docs/rollen.png), [Serververwaltung](docs/serververwaltung.png) |
 
 Die Aufnahmen zeigen die Anwendung mit isolierten Demodaten und simulierten Serverantworten.

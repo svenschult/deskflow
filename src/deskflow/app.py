@@ -4,6 +4,7 @@ from importlib.metadata import version
 from PySide6.QtCore import QLibraryInfo, QLocale, QSettings, QThreadPool, QTranslator
 from PySide6.QtWidgets import QApplication
 
+from .brand import app_icon
 from .window import MainWindow
 
 
@@ -11,6 +12,7 @@ def main(settings: QSettings | None = None) -> int:
     QLocale.setDefault(QLocale("de_DE"))
     app = QApplication(sys.argv)
     app.setApplicationName("DeskFlow")
+    app.setWindowIcon(app_icon())
     app.setApplicationVersion(version("deskflow"))
     app.setStyle("Fusion")
     translator = QTranslator(app)

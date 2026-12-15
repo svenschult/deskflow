@@ -2,6 +2,10 @@
 
 ## 0.3.0 in Entwicklung (unveröffentlicht)
 
+- Gemeinsames Glasdesign, neues Programmsymbol und drei gespeicherte Navigationsmodi eingeführt.
+- Administration aus dem persönlichen Bereich in ein separates Backend mit eigener Anmeldung verlegt. Sitzungen können dort widerrufen werden.
+- Servermigration `0002` ergänzt getrennte Passwortprüfwerte und befristete administrative Freigaben. Vor dem Serverstart die [Installation](docs/INSTALLATION.md) beachten.
+
 Die Veröffentlichung steht noch aus. Die [nächste Entwicklungssitzung](docs/project_plan.md) umfasst die virtuelle Ubuntu-Testumgebung und die abschließenden Betriebsprüfungen.
 
 ### Hinzugefügt

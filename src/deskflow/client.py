@@ -2,6 +2,7 @@
 
 import os
 import ssl
+from copy import copy
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -54,6 +55,27 @@ class Client:
         self.slot = uuid4().hex
         self.service = "DeskFlow " + self.server + " " + self.slot
         self.logged = False
+        self.approval: str | None = None
+
+    def unlock(self, action: str, data: dict) -> tuple["Client", list[str]]:
+        result = self.request(
+            "PUT" if action == "password" else "POST", "backend/" + action, data
+        )
+        if not result.get("approval") or not isinstance(
+            result.get("permissions"), list
+        ):
+            raise ClientError("Backend-Freigabe fehlt.")
+        admin = copy(self)
+        admin.approval = result["approval"]
+        return admin, result["permissions"]
+
+    def lock_backend(self) -> dict:
+        try:
+            if self.approval:
+                self.request("POST", "backend/lock")
+        finally:
+            self.approval = None
+        return {}
 
     def request(
         self,
@@ -72,6 +94,8 @@ class Client:
             if not token:
                 raise ClientError("Bitte erneut anmelden.", 401)
             headers["Authorization"] = "Bearer " + token
+            if self.approval:
+                headers["X-DeskFlow-Backend"] = self.approval
         try:
             ca = os.environ.get("DESKFLOW_CA_FILE")
             with httpx.Client(
@@ -97,7 +121,9 @@ class Client:
                     400: "Passwörter prüfen.",
                 }
                 raise ClientError(
-                    msg.get(r.status_code, "Serveranfrage fehlgeschlagen."),
+                    "Backend nicht freigegeben. Passwörter und Berechtigung prüfen oder später erneut versuchen."
+                    if path.startswith("backend/") and r.status_code == 403
+                    else msg.get(r.status_code, "Serveranfrage fehlgeschlagen."),
                     r.status_code,
                 )
             result = r.json()

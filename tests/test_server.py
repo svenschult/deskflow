@@ -12,6 +12,8 @@ from deskflow.permissions import ADMIN, ROLES, STAFF, allowed_scope
 from deskflow.server.api import create_app
 from deskflow.server.db import database
 from deskflow.server.schema_v1 import accounts, metadata, sessions
+from deskflow.server.schema_v2 import approvals, credentials
+from deskflow.server.schema_v2 import metadata as extra
 from deskflow.server.security import bootstrap, verify
 
 
@@ -28,7 +30,10 @@ def api(tmp_path: Path) -> Iterator[tuple[TestClient, str, sa.Connection]]:
         engine = sa.create_engine(url)
     else:
         engine = sa.create_engine("sqlite:///" + str(tmp_path / "unit.db"))
+        with engine.connect() as conn:
+            conn.exec_driver_sql("PRAGMA foreign_keys=ON")
         metadata.create_all(engine)
+        extra.create_all(engine)
         from deskflow.server.schema_v1 import roles
 
         with engine.begin() as c:
@@ -59,6 +64,14 @@ def api(tmp_path: Path) -> Iterator[tuple[TestClient, str, sa.Connection]]:
 def transaction(c: sa.Connection) -> Iterator[sa.Connection]:
     with c.begin_nested():
         yield c
+
+
+def unlock(client: TestClient, pw: str) -> str:
+    key = secrets.token_urlsafe(24)
+    result = client.post("/api/v1/backend/setup", json={"current": pw, "password": key})
+    assert result.status_code == 200
+    client.headers["X-DeskFlow-Backend"] = result.json()["approval"]
+    return key
 
 
 def login(client: TestClient, pw: str, name: str = "admin") -> int:
@@ -98,6 +111,7 @@ def test_throttle(api: tuple) -> None:
 def test_protection(api: tuple) -> None:
     client, pw, c = api
     login(client, pw)
+    unlock(client, pw)
     data = {"username": "admin", "display": "Demo", "roles": [ADMIN], "active": False}
     assert client.put("/api/v1/users/1", json=data).status_code in (404, 409)
     uid = client.get("/api/v1/me").json()["id"]
@@ -121,6 +135,7 @@ def test_user_lifecycle(api: tuple) -> None:
     client, pw, c = api
     assert login(client, pw) == 200
     admin = client.headers["Authorization"]
+    unlock(client, pw)
     data = {
         "username": "beispiel",
         "display": "Beispiel",
@@ -189,6 +204,7 @@ def test_bad_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_server_settings_revoke_sessions(api: tuple) -> None:
     client, pw, _ = api
     login(client, pw)
+    key = unlock(client, pw)
     endpoint = "/api/v1/settings"
     assert client.get(endpoint).json()["hours"] == 8
     assert client.put(endpoint, json={"title": "Test", "hours": 9}).status_code == 422
@@ -196,12 +212,16 @@ def test_server_settings_revoke_sessions(api: tuple) -> None:
     assert client.put(endpoint, json=config).is_success
     assert client.get(endpoint).status_code == 401
     login(client, pw)
+    client.headers["X-DeskFlow-Backend"] = client.post(
+        "/api/v1/backend/login", json={"password": key}
+    ).json()["approval"]
     assert client.get(endpoint).json() == config
 
 
 def test_initial_password_expiry_and_rollback(api: tuple) -> None:
     client, pw, c = api
     login(client, pw)
+    unlock(client, pw)
     data = {
         "username": "probe",
         "display": "Demo",
@@ -229,3 +249,141 @@ def test_initial_password_expiry_and_rollback(api: tuple) -> None:
         accounts.update().where(accounts.c.username == "probe").values(change_until=0)
     )
     assert login(client, pw, "probe") == 401
+
+
+def test_backend_bound_to_personal_session(api: tuple) -> None:
+    client, pw, c = api
+    login(client, pw)
+    for path in ("users", "settings", "roles", "audit"):
+        assert client.get("/api/v1/" + path).status_code == 403
+    assert (
+        client.post(
+            "/api/v1/backend/setup", json={"current": pw, "password": pw}
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/v1/backend/setup", json={"current": pw + "x", "password": pw + "a"}
+        ).status_code
+        == 403
+    )
+    key = unlock(client, pw)
+    encoded = c.scalar(sa.select(credentials.c.password_hash))
+    assert encoded.startswith("$argon2id$") and verify(encoded, key)
+    assert encoded != c.scalar(sa.select(accounts.c.password_hash))
+    assert (
+        client.post(
+            "/api/v1/backend/setup", json={"current": pw, "password": pw + "a"}
+        ).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            "/api/v1/password", json={"current": pw, "password": key}
+        ).status_code
+        == 409
+    )
+    assert client.get("/api/v1/users").is_success
+    original = client.headers["Authorization"]
+    login(client, pw)
+    assert client.get("/api/v1/users").status_code == 403
+    client.headers["Authorization"] = original
+    assert client.post("/api/v1/backend/lock").is_success
+    assert client.post("/api/v1/backend/lock").status_code == 403
+    assert client.get("/api/v1/users").status_code == 403
+    assert client.get("/api/v1/me").is_success
+    assert (
+        client.post("/api/v1/backend/login", json={"password": key + "x"}).status_code
+        == 403
+    )
+    result = client.post("/api/v1/backend/login", json={"password": key})
+    client.headers["X-DeskFlow-Backend"] = result.json()["approval"]
+    assert client.get("/api/v1/users").is_success
+    assert client.post("/api/v1/logout").is_success
+    assert not c.scalar(sa.select(approvals.c.digest))
+
+
+@pytest.mark.parametrize("column", ["expires", "idle_until"])
+def test_expired_backend(api: tuple, column: str) -> None:
+    client, pw, c = api
+    login(client, pw)
+    unlock(client, pw)
+    c.execute(approvals.update().values(**{column: 0}))
+    assert client.get("/api/v1/users").status_code == 403
+    assert client.get("/api/v1/me").is_success
+
+
+def test_backend_change_and_recovery(api: tuple) -> None:
+    from deskflow.server.forms import Reset
+    from deskflow.server.recover import recover
+
+    client, pw, c = api
+    login(client, pw)
+    key = unlock(client, pw)
+    assert (
+        client.put(
+            "/api/v1/backend/password", json={"current": key, "password": pw}
+        ).status_code
+        == 403
+    )
+    new = secrets.token_urlsafe(24)
+    assert client.put(
+        "/api/v1/backend/password", json={"current": key, "password": new}
+    ).is_success
+    assert client.get("/api/v1/users").status_code == 403
+    assert (
+        client.post("/api/v1/backend/login", json={"password": key}).status_code == 403
+    )
+    assert client.post("/api/v1/backend/login", json={"password": new}).is_success
+    for _ in range(5):
+        assert (
+            client.post("/api/v1/backend/login", json={"password": key}).status_code
+            == 403
+        )
+    assert (
+        client.post("/api/v1/backend/login", json={"password": new}).status_code == 403
+    )
+    with pytest.raises(ValueError):
+        recover(c, "admin", pw + "x", Reset(password=key))
+    recover(c, "admin", pw, Reset(password=key))
+    assert client.get("/api/v1/me").status_code == 401
+    login(client, pw)
+    assert client.post("/api/v1/backend/login", json={"password": key}).is_success
+
+
+@pytest.mark.parametrize("operation", ["remove", "disable", "revoke"])
+def test_admin_revocation(api: tuple, operation: str) -> None:
+    client, pw, c = api
+    login(client, pw)
+    unlock(client, pw)
+    headers = {k: client.headers[k] for k in ("Authorization", "X-DeskFlow-Backend")}
+    data = {"display": "Demo", "username": "other", "active": True, "roles": [ADMIN]}
+    uid = client.post("/api/v1/users", json=data | {"password": pw}).json()["id"]
+    login(client, pw, "other")
+    assert (
+        client.post(
+            "/api/v1/backend/setup", json={"current": pw, "password": pw + "x"}
+        ).status_code
+        == 403
+    )
+    new = secrets.token_urlsafe(24)
+    assert client.put(
+        "/api/v1/password", json={"current": pw, "password": new}
+    ).is_success
+    login(client, new, "other")
+    key = unlock(client, new)
+    path = f"/api/v1/users/{uid}"
+    if operation == "revoke":
+        assert client.post(path + "/revoke", headers=headers).is_success
+    else:
+        updates = {"roles": [STAFF]} if operation == "remove" else {"active": False}
+        assert client.put(path, json=data | updates, headers=headers).is_success
+    assert client.get("/api/v1/users").status_code == 401
+    assert len(c.execute(sa.select(approvals)).all()) == 1
+    if operation == "remove":
+        assert login(client, new, "other") == 200
+        assert (
+            client.post("/api/v1/backend/login", json={"password": key}).status_code
+            == 403
+        )

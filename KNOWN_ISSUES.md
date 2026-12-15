@@ -2,6 +2,8 @@
 
 ## Aktuelle Einschränkungen
 
+Bei unterbrochener Verbindung kann das Backend eine Sperrung lokal durchführen, ohne den Server zu erreichen. Die serverseitige Freigabe endet spätestens mit ihrem Zeitlimit. Längeres Lesen ohne Verwaltungsanfrage zählt als Inaktivität. Nicht gespeicherte Eingaben können beim Sperren verloren gehen.
+
 | Bereich | Stand | Nächste Prüfung |
 | --- | --- | --- |
 | Serverbetrieb | Der Umfang ist auf Konten, Rollen, Konfiguration und Sicherheitsereignisse beschränkt. | Fachrechte vor jeder zukünftigen Objektfreigabe mit realen Zuordnungen testen. |

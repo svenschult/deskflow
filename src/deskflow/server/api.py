@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from deskflow.permissions import ADMIN, BASE, CATALOG, ROLES, SYSTEM
 
+from . import backend
 from .db import database
 from .forms import Account, Change, Create, Login, Profile, Reset, Rights, Settings
 from .schema_v1 import accounts as users
@@ -69,7 +70,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         restricted: bool = False,
     ) -> Iterator:
         with db.begin() as c:
-            if change:
+            administrative = "Einstellungen." + permission in SYSTEM
+            if change or administrative:
                 lock(c, "verwaltung")
             actor = authorize(
                 c,
@@ -77,6 +79,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 "Einstellungen." + permission if permission else "",
                 restricted,
             )
+            if administrative:
+                backend.require_approval(c, request, actor)
             yield c, actor
 
     @api.get("/status")
@@ -115,8 +119,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             if a.must_change:
                 return {"must_change": True}
             return public(c, a) | {
+                "backend_configured": backend.stored(c, a.id) is not None,
                 "title": c.scalar(select(settings.c.title).where(settings.c.id == 1))
-                or "DeskFlow"
+                or "DeskFlow",
             }
 
     @api.put("/me")
@@ -201,6 +206,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             event(
                 c, "Konto bearbeitet" if data.active else "Konto deaktiviert", a.id, uid
             )
+        return {}
+
+    @api.post("/users/{uid}/revoke")
+    def revoke_user(request: Request, uid: int) -> dict:
+        with access(request, "Konten verwalten", True) as (c, a):
+            require_user(c, uid)
+            revoke(c, uid)
+            event(c, "Sitzungen widerrufen", a.id, uid)
         return {}
 
     @api.put("/users/{uid}/reset")
@@ -293,6 +306,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 ]
             }
 
+    api.include_router(backend.routes(db))
     app.include_router(api)
     return app
 
@@ -305,6 +319,7 @@ def require_user(c: Connection, uid: int) -> None:
 def replace_password(
     c: Connection, uid: int, value: str, reset: bool, actor: int
 ) -> None:
+    backend.ensure_distinct(c, uid, value)
     c.execute(
         update(users)
         .where(users.c.id == uid)

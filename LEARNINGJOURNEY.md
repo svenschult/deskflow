@@ -89,3 +89,9 @@ Der Vergleich zweier gleichzeitig versendeter Deaktivierungsanfragen ergab genau
 ## Isolierte Serverprüfung
 
 Für den Windows-Test benötigte das PostgreSQL-Programm Leserechte am temporären Verzeichnis nach dem Abgeben von Administratorrechten. Das Hilfsprogramm räumt nur dem aktuellen Benutzer Zugriff auf sein neu erzeugtes Testverzeichnis ein. Es startet keinen Systemdienst. Der erfolgreiche Test mit PostgreSQL ergänzt die schnellen SQLite-Tests um Migrationen, Transaktionen und HTTP-Kommunikation.
+
+## Glasdesign und administrative Freigaben
+
+Ein Verlauf direkt am Hauptfenster veränderte die von Qt gemeldete Palettenfarbe. Das Hauptfenster verwendet deshalb die Grundfarbe und die Inhaltsflächen tragen die Verläufe. Im automatischen Modus liegt die Navigation über dem Inhalt. Der Test für schnelle Mausbewegungen stellt zuerst einen definierten Ausgangszustand her, da der Mauszeiger beim Start bereits über der Leiste stehen kann.
+
+Ein Sperraufruf konnte ein Ereignis schreiben, obwohl die Freigabe bereits entfernt war. Der Server prüft jetzt die Freigabe in derselben Transaktion wie Löschung und Protokolleintrag. Der Regressionstest wiederholt den Sperraufruf und erwartet beim zweiten Mal HTTP 403.

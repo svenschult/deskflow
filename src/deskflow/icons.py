@@ -9,6 +9,7 @@ from PySide6.QtSvg import QSvgRenderer
 from .theme import Size
 
 PATHS = {
+    "lock": '<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>',
     "employee": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M12 3v4M6 17q3-5 6 0m3-6h3m-3 4h3"/><circle cx="9" cy="11" r="2"/>',
     "team": '<circle cx="9" cy="8" r="3"/><path d="M2 20a7 7 0 0 1 14 0M15 5a3 3 0 0 1 0 6m2 3q5 1 5 6"/>',
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',

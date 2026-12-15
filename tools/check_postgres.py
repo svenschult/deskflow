@@ -62,6 +62,9 @@ def check_admin_race(first: Client, account: dict) -> None:
     second.request("PUT", "password", {"current": initial, "password": password})
     second.logout()
     other = second.login({"username": "zweites", "password": password})
+    second, _ = second.unlock(
+        "setup", {"current": password, "password": secrets.token_urlsafe(24)}
+    )
     barrier = Barrier(2, timeout=10)
 
     def deactivate(client: Client, user: dict) -> int:
@@ -142,6 +145,32 @@ def main() -> None:
             os.environ["DESKFLOW_TEST_URL"] = os.environ["DESKFLOW_DATABASE_URL"]
             run(sys.executable, "-m", "alembic", "upgrade", "head")
             run(sys.executable, "-m", "alembic", "upgrade", "head")
+            with psycopg.connect(url, autocommit=True) as db:
+                db.execute("CREATE DATABASE deskflow_migration")
+            test_url = os.environ["DESKFLOW_DATABASE_URL"]
+            os.environ["DESKFLOW_DATABASE_URL"] = test_url.replace(
+                "deskflow_test", "deskflow_migration"
+            )
+            run(sys.executable, "-m", "alembic", "upgrade", "0001")
+            probe = database()
+            with probe.begin() as conn:
+                bootstrap(conn, "bestand", secrets.token_urlsafe(24))
+
+            def snapshot() -> list:
+                with probe.connect() as conn:
+                    return [
+                        conn.exec_driver_sql(
+                            "SELECT * FROM " + table + " ORDER BY 1"
+                        ).all()
+                        for table in ("accounts", "membership", "roles")
+                    ]
+
+            before = snapshot()
+            run(sys.executable, "-m", "alembic", "upgrade", "head")
+            assert before == snapshot()
+            probe.dispose()
+            print("Migration 0001 auf 0002 mit Bestandskonto erfolgreich.")
+            os.environ["DESKFLOW_DATABASE_URL"] = test_url
             run(
                 sys.executable,
                 "-m",
@@ -190,6 +219,10 @@ def main() -> None:
                 client = Client(f"http://127.0.0.1:{api_port}", TestVault())
                 account = client.login({"username": "demo", "password": password})
                 assert account["username"] == "demo"
+                client, _ = client.unlock(
+                    "setup",
+                    {"current": password, "password": secrets.token_urlsafe(24)},
+                )
                 assert len(client.request("GET", "users")["users"]) == 1
                 assert len(client.request("GET", "roles")["roles"]) == 5
                 check_admin_race(client, account)

@@ -7,21 +7,23 @@ from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
-    QListWidget,
     QMainWindow,
     QScrollArea,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
-from .account_views import AccountDialog, Directory, RolePage, confirm, field, timestamp
+from .account_views import AccountDialog, field
+from .brand import app_icon, logo
 from .client import DEFAULT, Client, ClientError
 from .components import ActionButton, card, content_layout, label
 from .connection import ConnectionDialog, Dispatcher, button
 from .motion import Motion
+from .navigation import Navigation, selector
+from .permissions import SYSTEM
 from .theme import DARK, LIGHT, Size, Space, apply_theme
 from .views import placeholder
 from .window import NAVIGATION
@@ -40,9 +42,8 @@ class RemoteWindow(QMainWindow):
         self.worker = Dispatcher(self)
         self.user = {}
         self.switch = False
-        self.compact = settings.value(
-            "darstellung/kompakte_seitenleiste", False, type=bool
-        )
+        self.backend = None
+        self.setWindowIcon(app_icon())
         self.colors = (
             DARK if settings.value("darstellung/dunkel", False, type=bool) else LIGHT
         )
@@ -58,21 +59,16 @@ class RemoteWindow(QMainWindow):
         self.setCentralWidget(root)
         row = QHBoxLayout(root)
         row.setContentsMargins(0, 0, 0, 0)
-        self.nav = QScrollArea()
-        self.nav.setObjectName("navigation")
-        self.nav.setWidgetResizable(True)
-        self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.nav.setFrameShape(QFrame.Shape.NoFrame)
-        row.addWidget(self.nav)
         area = QVBoxLayout()
         row.addLayout(area, 1)
         self.bar = QFrame()
         self.bar.setObjectName("toolbar")
         top = QHBoxLayout(self.bar)
-        self.collapse = button(self, "Navigation umschalten", self.toggle, "sidebar")
+        self.collapse = button(self, "Navigation umschalten", lambda: None, "sidebar")
         self.collapse.setText("")
         top.addWidget(self.collapse)
-        top.addWidget(label("DeskFlow", "brand"))
+        self.brand = label("DeskFlow", "brand")
+        top.addWidget(self.brand)
         self.message = label("", "muted", wrap=True)
         top.addWidget(self.message, 1)
         self.exit_button = button(self, "Abmelden", self.logout, "user")
@@ -82,6 +78,9 @@ class RemoteWindow(QMainWindow):
         self.page.setFrameShape(QFrame.Shape.NoFrame)
         self.page.setWidgetResizable(True)
         area.addWidget(self.page, 1)
+        self.nav = Navigation(root, settings, self.motion, self.collapse)
+        self.nav.changed.connect(self.toggle)
+        row.insertWidget(0, self.nav.space)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.ping)
         self.timer.setInterval(30000)
@@ -108,10 +107,10 @@ class RemoteWindow(QMainWindow):
         self.timer.stop()
         self.user = {}
         self.nav.hide()
-        old = self.nav.takeWidget()
-        self.buttons = {}
-        if old:
-            old.deleteLater()
+        self.brand.show()
+        self.nav.space.hide()
+        self.nav.clear()
+        self.buttons = self.nav.buttons
         self.collapse.hide()
         self.exit_button.hide()
         self.message.setText(message)
@@ -120,6 +119,7 @@ class RemoteWindow(QMainWindow):
         layout.addStretch()
         panel, body = card(padding=Space.lg)
         panel.setFixedWidth(Size.search_width)
+        body.addWidget(logo(Size.login_logo), 0, Qt.AlignmentFlag.AlignHCenter)
         body.addWidget(label("Anmelden", "heading"))
         body.addWidget(label("Mehrbenutzerbetrieb", "section"))
         body.addWidget(label(self.client.server, "muted", wrap=True))
@@ -158,59 +158,62 @@ class RemoteWindow(QMainWindow):
         self.user = user
         self.exit_button.show()
         self.collapse.show()
+        self.nav.space.show()
         self.nav.show()
+        self.nav.raise_()
+        self.brand.hide()
         self.navigation()
         self.home()
         self.timer.start()
 
     def navigation(self) -> None:
-        widget = QWidget()
-        widget.setObjectName("navigationEntries")
-        layout = QVBoxLayout(widget)
-        layout.setContentsMargins(Space.xs, Space.md, Space.xs, Space.md)
-        layout.setSpacing(Space.xxs)
-        self.nav.setFixedWidth(Size.sidebar_compact if self.compact else Size.sidebar)
-        self.buttons = {}
-
-        def add(title: str, symbol: str, fn: Callable) -> None:
-            b = button(self, title, fn, symbol)
-            b.setToolTip(title)
-            b.setProperty("nav", True)
-            if self.compact:
-                b.setText("")
-            layout.addWidget(b)
-            self.buttons[title] = b
-
+        self.nav.clear()
         rights = self.user["permissions"]
-        add("Übersicht", "home", self.home)
+        self.nav.add("Übersicht", "home", self.home).setChecked(True)
         for title, symbol in NAVIGATION.items():
             if title not in ("Übersicht", "Einstellungen") and any(
                 r.startswith(title + ".") for r in rights
             ):
-                add(title, symbol, lambda t=title: self.display(placeholder(t)))
-        if "Einstellungen.Konten verwalten" in rights:
-            add("Benutzerverwaltung", "employee", self.directory)
-        if "Einstellungen.Rollen verwalten" in rights:
-            add("Rollen", "team", self.roles)
-        if "Einstellungen.Server verwalten" in rights:
-            add(
-                "Serververwaltung",
-                "settings",
-                lambda: self.call("GET", "settings", self.server_settings),
-            )
-        if "Einstellungen.Sicherheitsprotokoll" in rights:
-            add("Sicherheitsprotokoll", "book", self.audit)
-        layout.addStretch()
-        add("Einstellungen", "settings", self.preferences)
-        old = self.nav.takeWidget()
-        if old:
-            old.deleteLater()
-        self.nav.setWidget(widget)
+                self.nav.add(
+                    title, symbol, lambda t=title: self.display(placeholder(t))
+                )
+        if SYSTEM.intersection(rights):
+            self.nav.add("Backend", "lock", self.open_backend, False)
+        self.nav.add("Einstellungen", "settings", self.preferences)
+        self.buttons = self.nav.buttons
+        for b in self.buttons.values():
+            b.set_colors(self.colors)
 
     def toggle(self) -> None:
-        self.compact = not self.compact
-        self.settings.setValue("darstellung/kompakte_seitenleiste", self.compact)
-        self.navigation()
+        if hasattr(self, "mode_box") and self.page.widget().findChild(
+            QComboBox, "navigationMode"
+        ):
+            self.mode_box.setCurrentText(self.nav.mode)
+
+    def open_backend(self) -> None:
+        from .backend import BackendDialog, BackendWindow
+
+        if self.backend:
+            self.backend.raise_()
+            self.backend.activateWindow()
+            return
+        if not SYSTEM.intersection(self.user.get("permissions", ())):
+            return
+        action = "login" if self.user.get("backend_configured") else "setup"
+        dialog = BackendDialog(self, action)
+        if not dialog.exec():
+            dialog.deleteLater()
+            return
+        payload = dialog.payload
+        dialog.deleteLater()
+
+        def opened(result: tuple) -> None:
+            admin, rights = result
+            self.user["backend_configured"] = True
+            self.backend = BackendWindow(self, admin, rights)
+            self.backend.show()
+
+        self.dispatch(lambda: self.client.unlock(action, payload), opened)
 
     def home(self) -> None:
         page = QWidget()
@@ -272,6 +275,21 @@ class RemoteWindow(QMainWindow):
             lambda value: self.settings.setValue("darstellung/animationen", value)
         )
         body.addWidget(motion)
+        body.addWidget(label("Navigation", "entry"))
+        self.mode_box = selector()
+        self.mode_box.setObjectName("navigationMode")
+        self.mode_box.setCurrentText(self.nav.mode)
+        self.mode_box.activated.connect(
+            lambda _: self.nav.select(self.mode_box.currentText())
+        )
+        body.addWidget(self.mode_box)
+        body.addWidget(
+            label(
+                "Benachrichtigungen und Datenschutz sind in Planung.",
+                "muted",
+                wrap=True,
+            )
+        )
         layout.addWidget(panel)
         layout.addStretch()
         self.display(page)
@@ -280,6 +298,8 @@ class RemoteWindow(QMainWindow):
         self.settings.setValue("darstellung/dunkel", dark)
         self.colors = DARK if dark else LIGHT
         apply_theme(self, self.colors)
+        if self.backend:
+            self.backend.theme(self.colors)
         for b in self.findChildren(ActionButton):
             b.set_colors(self.colors)
 
@@ -292,61 +312,6 @@ class RemoteWindow(QMainWindow):
             self.switch = True
             self.close()
 
-    def directory(self, params: dict | None = None) -> None:
-        self.call(
-            "GET",
-            "users",
-            lambda data: self.display(Directory(self, data, params or {})),
-            params=params,
-        )
-
-    def roles(self) -> None:
-        self.call("GET", "roles", lambda data: self.display(RolePage(self, data)))
-
-    def server_settings(self, data: dict) -> None:
-        page = QWidget()
-        layout = content_layout(page)
-        layout.addWidget(label("Serververwaltung", "heading", wrap=True))
-        frame, body = card()
-        title = field("Anzeigename des Servers", data["title"])
-        body.addWidget(label("Anzeigename des Servers", "section"))
-        body.addWidget(title)
-        hours = QSpinBox()
-        hours.setRange(1, 8)
-        hours.setValue(data["hours"])
-        hours.setAccessibleName("Sitzungsdauer in Stunden")
-        body.addWidget(label("Sitzungsdauer in Stunden", "section"))
-        body.addWidget(hours)
-
-        def save() -> None:
-            if confirm(self, "Servereinstellungen ändern und alle Sitzungen beenden?"):
-                self.call(
-                    "PUT",
-                    "settings",
-                    lambda _: self.logout(),
-                    {"title": title.text(), "hours": hours.value()},
-                )
-
-        body.addWidget(button(self, "Änderungen speichern", save, primary=True))
-        layout.addWidget(frame)
-        layout.addStretch()
-        self.display(page)
-
-    def audit(self) -> None:
-        def show(data: dict) -> None:
-            page = QWidget()
-            layout = content_layout(page)
-            layout.addWidget(label("Sicherheitsprotokoll", "heading"))
-            items = QListWidget()
-            for r in data["events"]:
-                items.addItem(
-                    f"{timestamp(r['at'])}   Konto {r['actor'] or '-'}   Ziel {r['target'] or '-'}   {r['event']}"
-                )
-            layout.addWidget(items)
-            self.display(page)
-
-        self.call("GET", "audit", show)
-
     def edit(self, kind: str, user: dict, path: str) -> None:
         dialog = AccountDialog(self, kind, user)
         if not dialog.exec():
@@ -358,8 +323,6 @@ class RemoteWindow(QMainWindow):
                 self.logout()
             elif path == "me":
                 self.call("GET", "me", self.signed_in)
-            else:
-                self.directory()
 
         self.call("POST" if path == "users" else "PUT", path, saved, dialog.payload)
         dialog.deleteLater()
@@ -407,6 +370,8 @@ class RemoteWindow(QMainWindow):
 
     def logout(self, notice: str = "Abgemeldet") -> None:
         self.timer.stop()
+        if self.backend:
+            self.backend.close()
         self.login_page("Abmeldung läuft …")
         self.centralWidget().setEnabled(False)
 
@@ -420,6 +385,8 @@ class RemoteWindow(QMainWindow):
         if self.worker.busy:
             event.ignore()
             return
+        if self.backend:
+            self.backend.close()
         if self.client.logged:
             event.ignore()
             self.timer.stop()

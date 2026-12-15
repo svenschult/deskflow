@@ -5,7 +5,6 @@ from pathlib import Path
 from PySide6.QtCore import (
     QPoint,
     QSettings,
-    QSize,
     QStandardPaths,
     QStringListModel,
     Qt,
@@ -21,7 +20,6 @@ from PySide6.QtGui import (
     QShowEvent,
 )
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QCompleter,
     QFrame,
     QGraphicsDropShadowEffect,
@@ -38,13 +36,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .components import ActionButton, SidebarFrame, card, label
+from .brand import app_icon
+from .components import ActionButton, card, label
 from .database import Database, Snapshot
 from .database_job import DatabaseJob, DatabaseResult
 from .demo import Entry, demo_entries, format_date
 from .icons import icon
 from .models import ApplicationSetting, Appointment, Task
-from .motion import Motion
+from .motion import NOTICE_DURATION, Motion
+from .navigation import Navigation
 from .overview import Overview
 from .planner import (
     DeleteDialog,
@@ -122,16 +122,12 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(Size.min_width, Size.min_height)
         self.resize(Size.default_width, Size.default_height)
         self.dark = self.settings.value("darstellung/dunkel", False, type=bool)
-        self.compact = self.settings.value(
-            "darstellung/kompakte_seitenleiste", False, type=bool
-        )
         self.colors = DARK if self.dark else LIGHT
         self.motion = Motion(
             self, self.settings.value("darstellung/animationen", True, type=bool)
         )
         self.pages: dict[str, QWidget] = {}
         self.nav_buttons: dict[str, ActionButton] = {}
-        self.nav_group = QButtonGroup(self)
         self.messages: list[str] = []
         self._theme_overlay: QLabel | None = None
         self._dialog: StyledDialog | None = None
@@ -141,8 +137,7 @@ class MainWindow(QMainWindow):
         shell_layout = QHBoxLayout(shell)
         shell_layout.setContentsMargins(0, 0, 0, 0)
         shell_layout.setSpacing(0)
-        self.sidebar = self._sidebar()
-        shell_layout.addWidget(self.sidebar)
+
         workspace = QVBoxLayout()
         workspace.setContentsMargins(0, 0, 0, 0)
         workspace.setSpacing(0)
@@ -188,6 +183,7 @@ class MainWindow(QMainWindow):
                     scroll.setWidget(self.planners[page])
                 else:
                     scroll.setWidget(placeholder(page))
+                scroll.widget().setObjectName("workspacePage")
             scroll.setFrameShape(QFrame.Shape.NoFrame)
             self.pages[page] = scroll
             self.stack.addWidget(scroll)
@@ -210,8 +206,25 @@ class MainWindow(QMainWindow):
 
         self._refresh_search()
         self._apply_colors()
-        self._sync_sidebar()
-        self.sidebar.panelWidth = Size.sidebar_compact if self.compact else Size.sidebar
+        self.sidebar = Navigation(
+            shell, self.settings, self.motion, self.sidebar_toggle
+        )
+        shell_layout.insertWidget(0, self.sidebar.space)
+        self.navigation_scroll = self.sidebar.scroll
+        for name, symbol in NAVIGATION.items():
+            b = self.sidebar.add(
+                name, symbol, lambda page=name: self.open_page(page, focus=True)
+            )
+            b.set_colors(self.colors)
+        self.nav_buttons = self.sidebar.buttons
+        self.sidebar.raise_()
+        self.preferences.navigation.setCurrentText(self.sidebar.mode)
+        self.preferences.navigation.activated.connect(
+            lambda _: self.sidebar.select(self.preferences.navigation.currentText())
+        )
+        self.sidebar.changed.connect(
+            lambda: self.preferences.navigation.setCurrentText(self.sidebar.mode)
+        )
         self.open_page("Übersicht")
         geometry = self.settings.value("fenster/geometrie")
         if geometry:
@@ -252,58 +265,6 @@ class MainWindow(QMainWindow):
             self.toast.move(self._toast_position())
         self._remove_theme_overlay()
 
-    def _sidebar(self) -> SidebarFrame:
-        sidebar = SidebarFrame()
-        sidebar.setObjectName("sidebar")
-        layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(Space.sm, Space.md, Space.sm, Space.md)
-        layout.setSpacing(Space.xxs)
-
-        branding = QHBoxLayout()
-        branding.setSpacing(Space.xs)
-        self.logo = label("", "badge")
-        self.logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.logo.setFixedSize(Size.button + Space.xxs, Size.button + Space.xxs)
-        branding.addWidget(self.logo)
-        self.wordmark = label("DeskFlow", "brand")
-        branding.addWidget(self.wordmark, 1)
-        layout.addLayout(branding)
-        layout.addSpacing(Space.md)
-
-        self.navigation_scroll = QScrollArea()
-        self.navigation_scroll.setObjectName("navigation")
-        self.navigation_scroll.setWidgetResizable(True)
-        self.navigation_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.navigation_scroll.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        entries = QWidget()
-        entries.setObjectName("navigationEntries")
-        self.navigation_scroll.viewport().setObjectName("navigationViewport")
-        buttons = QVBoxLayout(entries)
-        buttons.setContentsMargins(0, 0, 0, 0)
-        buttons.setSpacing(Space.xxs)
-        self.navigation_scroll.setWidget(entries)
-        layout.addWidget(self.navigation_scroll, 1)
-
-        for name, symbol in NAVIGATION.items():
-            button = ActionButton(self.motion, name, symbol)
-            button.setProperty("nav", True)
-            button.setCheckable(True)
-            button.setToolTip(name)
-            button.setAccessibleName(name)
-            button.clicked.connect(
-                lambda checked=False, page=name: self.open_page(page, focus=True)
-            )
-            self.nav_group.addButton(button)
-            self.nav_buttons[name] = button
-            if name == "Einstellungen":
-                layout.addWidget(button)
-            else:
-                buttons.addWidget(button)
-        buttons.addStretch()
-        return sidebar
-
     def _toolbar(self) -> QFrame:
         toolbar = QFrame()
         toolbar.setObjectName("toolbar")
@@ -312,7 +273,6 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(Space.md, Space.xs, Space.md, Space.xs)
 
         self.sidebar_toggle = ActionButton(self.motion, "", "sidebar")
-        self.sidebar_toggle.clicked.connect(self.toggle_sidebar)
         layout.addWidget(self.sidebar_toggle)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Suchen …  (Strg+K)")
@@ -363,9 +323,6 @@ class MainWindow(QMainWindow):
         self.animation_action = profile_menu.addAction("Animationen aktivieren")
         self.animation_action.setCheckable(True)
         self.animation_action.triggered.connect(self.set_animations)
-        profile_menu.addAction(
-            "Einstellungen", lambda: self.open_page("Einstellungen", focus=True)
-        )
         self.profile.setMenu(profile_menu)
         layout.addWidget(self.profile)
         return toolbar
@@ -382,26 +339,13 @@ class MainWindow(QMainWindow):
             else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
         )
 
-    def toggle_sidebar(self) -> None:
-        self.compact = not self.compact
-        self.settings.setValue("darstellung/kompakte_seitenleiste", self.compact)
-        if self.compact:
-            self._sync_sidebar()
-        self.motion.property(
-            self.sidebar,
-            "panelWidth",
-            self.sidebar.width(),
-            Size.sidebar_compact if self.compact else Size.sidebar,
-            done=self._sync_sidebar,
-        )
+    @property
+    def compact(self) -> bool:
+        return self.sidebar.compact
 
-    def _sync_sidebar(self) -> None:
-        self.wordmark.setVisible(not self.compact)
-        for name, button in self.nav_buttons.items():
-            button.setText("" if self.compact else name)
-        text = "Seitenleiste ausklappen" if self.compact else "Seitenleiste einklappen"
-        self.sidebar_toggle.setAccessibleName(text)
-        self.sidebar_toggle.setToolTip(text)
+    def toggle_sidebar(self) -> None:
+        self.sidebar.pin()
+        self.preferences.navigation.setCurrentText(self.sidebar.mode)
 
     def open_page(self, name: str, *, focus: bool = False) -> None:
         if name not in self.pages:
@@ -720,7 +664,7 @@ class MainWindow(QMainWindow):
         self.toast.show()
         self.toast.raise_()
         self.motion.property(self.toast, "pos", self.toast.pos(), target)
-        self.toast_timer.start(4200)
+        self.toast_timer.start(NOTICE_DURATION)
 
     def set_animations(self, enabled: bool) -> None:
         self.motion.set_enabled(enabled)
@@ -773,6 +717,4 @@ class MainWindow(QMainWindow):
             button.set_colors(self.colors)
         self.search_icon.setIcon(icon("search", self.colors.muted))
         self.profile.setIcon(icon("user", self.colors.accent_text))
-        brand = icon("brand", self.colors.accent_text, Space.lg)
-        self.logo.setPixmap(brand.pixmap(QSize(Space.lg, Space.lg), 2))
-        self.setWindowIcon(brand)
+        self.setWindowIcon(app_icon())

@@ -153,6 +153,7 @@ def database(tmp_path: Path) -> Database:
 def window(
     application: QApplication, settings: QSettings, database: Database
 ) -> Iterator[MainWindow]:
+    settings.setValue("darstellung/kompakte_seitenleiste", False)
     database.initialize()
     database.save_setting(ApplicationSetting("demonstration", "1"))
     widget = MainWindow(date(2026, 12, 11), settings, database=database)
@@ -233,6 +234,54 @@ def test_demo_shutdown(
             assert QThreadPool.globalInstance().waitForDone(5000)
             application.processEvents()
     assert not Path(directory).exists()
+
+
+def test_automatic_overlay_and_logo(
+    application: QApplication, settings: QSettings, database: Database
+) -> None:
+    from PySide6.QtGui import QImageReader
+
+    from deskflow.brand import RESOURCES, app_icon
+    from deskflow.motion import HOVER_DELAY
+    from deskflow.navigation import mode
+
+    widget = MainWindow(settings=settings, database=database)
+    widget.show()
+    try:
+        assert wait_for(lambda: not widget.database_busy, 5000)
+        nav = widget.sidebar
+        # Die tatsächliche Mausposition beim Fensterstart ist nicht vorhersehbar.
+        application.sendEvent(nav, QEvent(QEvent.Type.Leave))
+        QTest.qWait(HOVER_DELAY + SLOW + 80)
+        assert mode(settings) == "Automatisch" and nav.compact
+        assert not nav.logo.pixmap().isNull() and nav.logo.isVisible()
+        assert not app_icon().pixmap(64).isNull()
+        assert QImageReader(str(RESOURCES / "deskflow.ico")).imageCount() == 8
+        initial = widget.stack.geometry()
+        position = QPointF()
+        for _ in range(3):
+            application.sendEvent(nav, QEnterEvent(position, position, position))
+            application.sendEvent(nav, QEvent(QEvent.Type.Leave))
+        application.sendEvent(nav, QEnterEvent(position, position, position))
+        QTest.qWait(HOVER_DELAY + SLOW + 80)
+        assert nav.width() == Size.sidebar and nav.opacity.opacity() == 1.0
+        assert widget.stack.geometry() == initial
+        application.sendEvent(widget.nav_buttons["Tickets"], QEvent(QEvent.Type.Leave))
+        assert not nav.delay.isActive()
+        application.sendEvent(nav, QEvent(QEvent.Type.Leave))
+        QTest.qWait(HOVER_DELAY + 60)
+        widget.set_animations(False)
+        assert nav.width() == Size.sidebar_compact and nav.opacity.opacity() == 0.0
+        nav.pin()
+        assert mode(settings) == "Angeheftet"
+        assert widget.preferences.navigation.currentText() == nav.mode
+        assert all(a.text() != "Einstellungen" for a in widget.profile.menu().actions())
+        nav.pin()
+        assert mode(settings) == "Kompakt"
+        assert all(b.toolTip() == n for n, b in nav.buttons.items())
+        assert not widget.motion._running
+    finally:
+        widget.close()
 
 
 def test_navigation_and_placeholders(window: MainWindow) -> None:

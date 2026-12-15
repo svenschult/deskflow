@@ -8,7 +8,9 @@
 - Unter **Einstellungen** lässt sich der **Demonstrationsmodus** ausdrücklich aktivieren. Er blendet deine lokalen Einträge aus. In der Schnellerstellung angelegte Beispiele gelten bis zum Verlassen des Modus oder bis zum Beenden von DeskFlow. Die Einstellung selbst bleibt gespeichert.
 - Im Profilmenü und in den **Einstellungen** kannst du das Farbschema wechseln und Animationen abschalten.
 
-## Lokale Navigation
+## Navigation und persönliche Einstellungen
+
+Unter **Einstellungen** den Navigationsmodus wählen. **Automatisch** öffnet die Leiste nach kurzem Verweilen und schließt sie beim Verlassen. **Kompakt** zeigt nur Symbole, **Angeheftet** auch Beschriftungen. Die Schaltfläche in der Kopfzeile wechselt zwischen fester großer und kleiner Leiste. Die bisherige Auswahl bleibt erhalten. Neue Installationen starten automatisch mit der schmalen Leiste.
 
 Bei geringer Fensterhöhe kannst du in der Seitenleiste scrollen. Die Einstellungen bleiben unten erreichbar. In der eingeklappten Leiste zeigt der Mauszeiger über einem Symbol den Namen des Bereichs.
 
@@ -33,7 +35,9 @@ Unter **Einstellungen** mit **Mein Profil** Anzeigenamen oder E-Mail-Adresse än
 
 ## Konten verwalten
 
-Als Systemadministrator **Benutzerverwaltung** öffnen. Nach Benutzername oder Anzeigename suchen und die Liste nach Rolle oder Aktivstatus filtern. Die Tabelle zeigt das Erstellungsdatum und die letzte Anmeldung in der lokalen Zeitzone.
+Als Systemadministrator **Backend** öffnen. Beim ersten Mal das persönliche Passwort bestätigen und ein anderes Administratorpasswort mit mindestens 15 Zeichen festlegen. Danach genügt innerhalb der persönlichen Sitzung das Administratorpasswort. Unter **Sicherheit** lässt es sich ändern. **Sperren** und **Schließen** beenden die Freigabe. Der persönliche Arbeitsbereich bleibt geöffnet.
+
+**Benutzer- und Mitarbeiterverwaltung** auswählen. Mit **Sitzungen widerrufen** lässt sich das ausgewählte Konto auf allen Geräten abmelden. Nach Benutzername oder Anzeigename suchen und die Liste nach Rolle oder Aktivstatus filtern. Die Tabelle zeigt das Erstellungsdatum und die letzte Anmeldung in der lokalen Zeitzone.
 
 - **Konto erstellen** erfordert einen Benutzernamen, Anzeigenamen, mindestens eine Rolle und ein individuelles Erstpasswort. Dieses über einen getrennten sicheren Kanal übergeben. Das Erstpasswort ist 24 Stunden gültig.
 - Für **Konto bearbeiten** eine Zeile auswählen. Das Kontrollfeld **Konto aktiv** steuert die Sperrung. Mehrere Rollen können gleichzeitig ausgewählt werden. Beim Speichern enden die Sitzungen dieses Kontos.

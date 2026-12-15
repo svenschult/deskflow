@@ -25,6 +25,8 @@ Die folgenden Versionen sind Planungsziele. Die Paketversion bleibt bis zu einer
 
 Status: Unveröffentlichter Entwicklungsstand. Die Paketversion bleibt 0.2.0.
 
+Zum Entwicklungsstand gehören die gemeinsame Glasoberfläche, drei Navigationsmodi und das separat geschützte Backend. Die Kontenverwaltung bleibt von der für 0.4.0 geplanten Personalverwaltung getrennt.
+
 Der Arbeitsstand unterstützt einen vom Einzelplatz getrennten Serverbetrieb mit Konten, Rollen, Profilen, Sitzungen und Sicherheitsereignissen. PostgreSQL, lokale HTTP-Kommunikation, Zertifikatsprüfung und Windows-Anmeldeinformationsspeicher wurden geprüft. Vor der Freigabe stehen die Compose-Prüfung und das Zusammenspiel des Windows-Clients mit einem vollständigen TLS-Server aus. Tests der WebSocket- und Dateirechte folgen mit den jeweiligen Modulen.
 
 #### Nächste Entwicklungssitzung

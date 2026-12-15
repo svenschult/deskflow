@@ -42,6 +42,12 @@ Der Startcode liest den Modus aus QSettings. Er erstellt jeweils nur einen der b
 
 Auf dem Server validiert `forms.py` Eingaben. `api.py` verbindet Endpunkte mit Transaktionen. `security.py` verwaltet Passwortprüfung, Drosselung, Sitzungen, Ereignisse und Rollen. `db.py` erstellt den Verbindungspool. `schema_v1.py` beschreibt die erste Schemaversion. Die lokale Migrationsfolge bleibt getrennt.
 
+## Oberfläche und Backend
+
+`brand.py` lädt die unveränderte PNG-Vorlage und skalierte Ressourcen aus `resources`. Das Windows-Symbol enthält acht Größen. Transparente Rahmen, Lichtreflexe und Verläufe simulieren Glas ohne plattformabhängige Hintergrundunschärfe. `navigation.py` reserviert bei automatischem Ausklappen nur die Symbolbreite und animiert die darüberliegende Leiste und Beschriftung. Die Arbeitsfläche behält ihre Geometrie.
+
+`remote.py` verwaltet die persönliche Sitzung. `backend.py` öffnet ein eigenes Fenster mit einem abgeleiteten Client. Nur dieser sendet den zusätzlichen Header `X-DeskFlow-Backend`. Die Kacheln verwenden die vom Server gelieferten Rechte. `server/backend.py` prüft die Freigabe für Verwaltungszugriffe auf Konten, Rollen, Servereinstellungen und Protokolle.
+
 ## REST-Schnittstelle
 
 Alle Pfade beginnen mit `/api/v1`. Geschützte Aufrufe verwenden das Schema `Authorization: Bearer`. JSON-Antworten sollen nicht zwischengespeichert werden.
@@ -53,6 +59,11 @@ Alle Pfade beginnen mit `/api/v1`. Geschützte Aufrufe verwenden das Schema `Aut
 | POST /logout | Aktuelle Sitzung widerrufen |
 | GET, PUT /me | Eigenes Konto abrufen oder Anzeigename und optionale E-Mail-Adresse ändern |
 | PUT /password | Aktuelles Passwort prüfen und neues Passwort setzen |
+| POST /backend/setup | Persönliches Passwort bestätigen und erstmals Administratorpasswort setzen |
+| POST /backend/login | Mit dem Administratorpasswort eine neue Freigabe erhalten |
+| PUT /backend/password | Mit Freigabe und bisherigem Administratorpasswort wechseln |
+| POST /backend/lock | Die aktuelle Freigabe widerrufen |
+| POST /users/{id}/revoke | Sitzungen des Zielkontos widerrufen |
 | GET /users | Konten mit optionalen Parametern `q`, `role` und `active` filtern |
 | POST /users | Benutzername, Anzeigename, E-Mail, Rollenliste, Aktivstatus und Erstpasswort speichern |
 | PUT /users/{id} | Kontodaten und Rollen einschließlich Aktivstatus ersetzen |

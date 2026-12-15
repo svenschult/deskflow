@@ -13,7 +13,7 @@ Im Projektverzeichnis mit Python 3.13 ausführen. Die Serverabhängigkeiten sind
 git diff --check
 ```
 
-Der Ausgangsstand enthielt 24 erfolgreiche Tests. Die aktuelle Suite enthält 48 Tests. Ohne `DESKFLOW_TEST_URL` laufen die Servertests mit isoliertem SQLite als Testersatz. Dieses Ergebnis belegt keine PostgreSQL-Kompatibilität. Bei Berechtigungsproblemen im allgemeinen Windows-Temp-Verzeichnis für Pytest einen neuen, leeren Unterordner im ignorierten Verzeichnis `local` als `--basetemp` angeben. Pytest kann den Inhalt eines bestehenden Basisverzeichnisses entfernen.
+Der Ausgangsstand enthielt 48 erfolgreiche Tests. Die aktuelle Suite enthält 59 Tests. Ohne `DESKFLOW_TEST_URL` laufen die Servertests mit isoliertem SQLite als Testersatz. Dieses Ergebnis belegt keine PostgreSQL-Kompatibilität. Bei Berechtigungsproblemen im allgemeinen Windows-Temp-Verzeichnis für Pytest einen neuen, leeren Unterordner im ignorierten Verzeichnis `local` als `--basetemp` angeben. Pytest kann den Inhalt eines bestehenden Basisverzeichnisses entfernen.
 
 | Datei | Umfang |
 | --- | --- |
@@ -30,7 +30,7 @@ Der separate Windows-Prüflauf benötigt eine vollständige PostgreSQL-18-Binär
 .\.venv\Scripts\python.exe tools/check_postgres.py
 ```
 
-Das Hilfsprogramm initialisiert einen kurzlebigen Cluster mit Zufallspasswort, SCRAM und Loopback-Bindung. Es erstellt ausschließlich die Testdatenbank `deskflow_test`, führt Alembic zweimal bis zum aktuellen Stand aus und wiederholt die neun Servertests dort. Der Testclient nutzt pro Fall eine zurückgerollte äußere Transaktion. Anschließend starten ein echtes Administratorkonto mit fiktiven Werten und ein lokaler Uvicorn-Prozess den HTTP-Prüflauf. Der Client prüft Status, Anmeldung, Konten, Rollen und Abmeldung mit einem flüchtigen Ersatz für den Anmeldespeicher. Zum Schluss werden die eigenen Prozesse beendet und der temporäre Cluster entfernt.
+Das Hilfsprogramm initialisiert einen kurzlebigen Cluster mit Zufallspasswort, SCRAM und Loopback-Bindung. Es erstellt für die Tests die Datenbank `deskflow_test`, führt Alembic zweimal bis zum aktuellen Stand aus und wiederholt die 16 Servertests dort. Der Testclient nutzt pro Fall eine zurückgerollte äußere Transaktion. Anschließend starten ein echtes Administratorkonto mit fiktiven Werten und ein lokaler Uvicorn-Prozess den HTTP-Prüflauf. Der Client prüft Status, Anmeldung, Konten, Rollen und Abmeldung mit einem flüchtigen Ersatz für den Anmeldespeicher. Zum Schluss werden die eigenen Prozesse beendet und der temporäre Cluster entfernt.
 
 ## Portfolio und manuelle Prüfungen
 
@@ -38,24 +38,26 @@ Das Hilfsprogramm initialisiert einen kurzlebigen Cluster mit Zufallspasswort, S
 .\.venv\Scripts\python.exe tools/screenshots.py
 ```
 
-Das Werkzeug erzeugt die acht Abbildungen unter `docs` neu. Es verwendet eine eigene INI-Datei, eine isolierte SQLite-Datenbank und fiktive Serverantworten. Vor der Aufnahme prüft es den geladenen Demozustand. Nach dem Schließen wartet es auf den Qt-Threadpool.
+Das Werkzeug erzeugt die 13 Abbildungen unter `docs` neu. Es verwendet eine eigene INI-Datei, eine isolierte SQLite-Datenbank und fiktive Serverantworten. Vor der Aufnahme prüft es den geladenen Demozustand. Nach dem Schließen wartet es auf den Qt-Threadpool.
 
 Vor einer Veröffentlichung die Bilder auf abgeschnittene Texte, private Angaben und Farbabweichungen prüfen. Den [Rollentest](USER_MANUAL.md) mit fiktiven Konten durchführen. Zusätzlich die vollständige Verbindung vom Windows-Client zum TLS-Server, die Compose-Umgebung und die Wiederherstellung aus Sicherungen überprüfen.
+
+Zusätzlich wird der Übergang von Revision 0001 auf 0002 mit einem vorhandenen Testkonto geprüft. Die neuen Tests decken Passworttrennung, fehlende und abgelaufene Freigaben, Sitzungsbindung, Drosselung, Widerruf, Wiederherstellung, Navigationsmodi, Programmsymbole und das separate Backend-Fenster ab.
 
 ## Ergebnisse des Entwicklungsstands
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Vor Änderungen | 24 Tests bestanden |
-| Vollständige lokale Suite | 48 Tests bestanden, einschließlich der beiden Starttests und der Regressionen für DF-001 und DF-002 |
-| PostgreSQL 18 unter Windows | Neun Servertests erneut bestanden. Beide Alembic-Läufe erfolgreich. Uvicorn, Status, Anmeldung, Konten, Rollen und Abmeldung über HTTP geprüft. |
-| HTTPS-Client | Ein isolierter lokaler HTTPS-Test mit kurzlebigem Zertifikat wurde ohne explizites Vertrauen abgewiesen. Mit dem Testzertifikat in der Prozesskonfiguration gelang die Statusabfrage. |
-| Portfolio | Acht Aufnahmen mit fiktiven Daten erstellt und visuell geprüft |
+| Vor Änderungen | 48 Tests bestanden |
+| Vollständige lokale Suite | 59 Tests bestanden, einschließlich der beiden Starttests und der Regressionen für DF-001 und DF-002 |
+| PostgreSQL 18 unter Windows | 16 Servertests erneut bestanden. Beide Alembic-Läufe erfolgreich. Uvicorn, Status, Anmeldung, Konten, Rollen und Abmeldung über HTTP geprüft. |
+| HTTPS-Client (früherer Prüflauf) | Ein isolierter lokaler HTTPS-Test mit kurzlebigem Zertifikat wurde ohne explizites Vertrauen abgewiesen. Mit dem Testzertifikat in der Prozesskonfiguration gelang die Statusabfrage. |
+| Portfolio | 13 Aufnahmen mit fiktiven Daten erstellt und visuell geprüft |
 | Gleichzeitige Administratoränderungen | Zwei Administratoren versuchten über HTTP gleichzeitig, das eigene Konto zu deaktivieren. PostgreSQL übernahm eine Änderung. Die andere Anfrage erhielt 409. Genau ein aktives Konto blieb erhalten. |
-| Windows-Anmeldeinformationsspeicher | Der Client speicherte mit simuliertem HTTP-Transport einen zufälligen Testwert unter einem eigenen Namen im echten Windows-Speicher. Lesen und Entfernen bei Abmeldung wurden verifiziert. |
+| Windows-Anmeldeinformationsspeicher (früherer Prüflauf) | Der Client speicherte mit simuliertem HTTP-Transport einen zufälligen Testwert unter einem eigenen Namen im echten Windows-Speicher. Lesen und Entfernen bei Abmeldung wurden verifiziert. |
 | Code und Dokumentation | Ruff-Prüfung, Formatprüfung, Paketabhängigkeiten und Git-Differenzprüfung bestanden. Interne Verweise und externe Dokumentationslinks wurden geprüft. |
 
-Die neun Servertests sind in den 48 Tests enthalten. Die Wiederholung mit PostgreSQL ist ein zusätzlicher Prüflauf. Docker war nicht verfügbar. Ein Test der Compose-Laufzeit und eine Bereitstellung unter Linux stehen aus.
+Die 16 Servertests sind in den 59 Tests enthalten. Die Wiederholung mit PostgreSQL ist ein zusätzlicher Prüflauf. Docker war nicht verfügbar. Ein Test der Compose-Laufzeit und eine Bereitstellung unter Linux stehen aus.
 
 ## Offene Prüfungen vor der Veröffentlichung von 0.3.0
 

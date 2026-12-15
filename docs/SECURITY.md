@@ -31,6 +31,14 @@ Mehrere Rollen pro Konto sind möglich. Eine Erlaubnis muss Aktion und konkretes
 
 Nur die Konten-, Konfigurations- und Sicherheitsfunktionen sind im Serverbetrieb umgesetzt. Die Fachrechte im [Berechtigungskatalog](../src/deskflow/permissions.py) bereiten alle 16 Bereiche vor. Die Prüfung von Team- und Projektzuordnungen ist als isolierte Regel getestet. Es gibt noch keine entsprechenden Ressourcen. Für künftige Zugriffe sind konkrete Objektzuordnungen serverseitig zu laden und auch bei Suche, Export und Benachrichtigungen zu prüfen.
 
+## Zusätzliche Backend-Freigabe
+
+Nur Systemadministratoren mit entsprechenden Rechten können das Backend freigeben. Die Ersteinrichtung verlangt eine reguläre Sitzung und erneut das persönliche Passwort. Beide Passwörter müssen verschieden sein. Der separate Argon2id-Prüfwert mit individuellem Salt gehört zum Konto. Es gibt kein Standardpasswort. Fünf Fehlversuche innerhalb eines 15-Minuten-Fensters blockieren weitere Versuche bis zum Fensterende. Anmeldeereignisse werden protokolliert.
+
+Die zusätzliche Freigabe bleibt im Arbeitsspeicher des Clients. Der Server bindet ihren SHA-256-Prüfwert an genau eine persönliche Sitzung. Er prüft für jede Verwaltungsanfrage Sitzung, Rolle, Recht und Freigabe. Nach fünf Minuten ohne autorisierte Verwaltungsanfrage oder spätestens nach 15 Minuten ist eine erneute Freigabe nötig. Abmeldung, Rollenentzug und Deaktivierung entziehen mit der regulären Sitzung auch die Freigabe. Ein Wechsel des Administratorpassworts ersetzt bisherige Freigaben. Die [Wiederherstellung](INSTALLATION.md) setzt vertrauenswürdigen Konsolenzugriff voraus.
+
+Zwei Passwörter sind keine Mehrfaktor-Authentifizierung. Wer vor der Ersteinrichtung das persönliche Passwort kontrolliert, kann die Einrichtung übernehmen. Deshalb den Zugang unmittelbar nach Vergabe der Rolle einrichten. Bei Netzverlust kann der Server die manuelle Sperre erst nach Ablauf der Frist garantieren. Proxy-Protokolle dürfen weder Autorisierungsheader noch den zusätzlichen Backend-Header oder Anfrageinhalte speichern.
+
 ## Kommunikation und Betrieb
 
 HTTP ist für lokale Entwicklung auf Loopback beschränkt. Der Client folgt keinen Weiterleitungen, übernimmt keine automatischen Proxy-Einstellungen und prüft externe HTTPS-Zertifikate. Die Verbindungsfrist beträgt vier Sekunden, die sonstigen HTTP-Zeitgrenzen jeweils acht Sekunden. Für PostgreSQL außerhalb von localhost ist eine geprüfte TLS-Verbindung erforderlich. Die Compose-Instanz ist eine Entwicklungsdatenbank. Vor einem produktiven Betrieb getrennte Datenbankrollen für Migration und Laufzeit, überwachte Sicherungen sowie eine Begrenzung der Anfragengröße einrichten.

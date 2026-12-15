@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from .components import ActionButton, LoadingBar, card, content_layout, label
 from .motion import Motion
+from .navigation import selector
 from .theme import Colors, Space, apply_theme
 
 
@@ -50,6 +51,9 @@ class Preferences(QWidget):
         self.animations.toggled.connect(self.animations_changed.emit)
         contents.addWidget(self.dark)
         contents.addWidget(self.animations)
+        contents.addWidget(label("Navigation", "entry"))
+        self.navigation = selector()
+        contents.addWidget(self.navigation)
         layout.addWidget(frame)
         frame, contents = card()
         contents.addWidget(label("Demonstration", "section"))
@@ -70,6 +74,13 @@ class Preferences(QWidget):
         self.connection = QPushButton("Einzelplatzbetrieb und Server einrichten")
         contents.addWidget(self.connection)
         contents.addWidget(label("Google · Nicht verbunden", "muted"))
+        contents.addWidget(
+            label(
+                "Profil und Passwort sind im Mehrbenutzerbetrieb verfügbar. Benachrichtigungen und Datenschutz sind in Planung.",
+                "muted",
+                wrap=True,
+            )
+        )
         layout.addWidget(frame)
         layout.addStretch()
 
