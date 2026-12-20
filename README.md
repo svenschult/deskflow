@@ -1,6 +1,8 @@
 # DeskFlow
 
-DeskFlow ist eine deutschsprachige Windows-Anwendung für persönliche Organisation und den Aufbau eines gemeinsamen Helpdesks. Aufgaben und Termine lassen sich ohne Server verwalten. Für den Mehrbenutzerbetrieb entsteht eine getrennte Konten- und Rechteverwaltung.
+DeskFlow ist ein privates IT-Portfolio-Projekt zur Organisation von Aufgaben und Terminen sowie zur Vorbereitung eines gemeinsamen Helpdesks. Die deutschsprachige Windows-Anwendung verbindet eine lokale Desktop-Oberfläche mit einem optionalen Server für Konten- und Rechteverwaltung.
+
+Das Projekt dient dazu, Kenntnisse in Python, Datenbanken, REST-Schnittstellen, IT-Administration und Anwendungsbereitstellung praktisch zu vertiefen. Im Vordergrund stehen nachvollziehbare Arbeitsabläufe, technische Dokumentation und der Betrieb in einer eigenen Testumgebung.
 
 ![DeskFlow](src/deskflow/resources/deskflow-logo-128.png)
 
@@ -19,7 +21,7 @@ DeskFlow 0.3.0 ist eine Vorabversion für Entwicklung und Tests mit fiktiven Dat
 | Serverkonto | Eigenes Profil und Passwort ändern. Der Server prüft Sitzungen und Rollen. |
 | Administration | Eigenes Backend-Fenster mit zusätzlichem persönlichen Administratorpasswort und zeitlich begrenzter Freigabe. Sitzungen widerrufen, Konten suchen, filtern, anlegen, bearbeiten, sperren und reaktivieren. Passwörter zurücksetzen, Rollen zuweisen, vorbereitete Rechte konfigurieren, Sitzungsdauer festlegen und Sicherheitsereignisse einsehen. |
 
-## Geplante Funktionen
+## Geplante Funktionen (noch nicht verfügbar)
 
 Die zentralen Fachmodule sind Platzhalter. Lokale Aufgaben und Termine werden nicht synchronisiert. Die Bereiche Mitarbeiter, Teams, Zeiterfassung, Messenger, Projekte und Dokumente sind für spätere Versionen vorgesehen. Gleiches gilt für die vollständige Bearbeitung von Tickets, Kontakten und Kunden, die Wissensdatenbank, Auswertungen und Google-Dienste.
 
