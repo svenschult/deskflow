@@ -46,3 +46,15 @@ Die isolierte Datei enthielt nur die Demo-Einstellung. Keine Fachtabelle enthiel
 | Status | In 0.3.0 behoben und unter Windows geprüft |
 
 Der Rückweg aktiviert die bestehende Ansicht und widerruft die administrative Freigabe. Bei fehlender Verbindung bleibt die oben genannte Einschränkung zum Widerruf bestehen.
+
+## DF-004: Serversitzung nach fehlgeschlagener Speicherung
+
+In 0.3.0 konnte der Server eine Sitzung anlegen, deren Token der Client anschließend nicht speichern konnte. Der Schreibaufruf lag vor der Fehlerbehandlung. Die Sitzung konnte bis zum Ablauf bestehen bleiben. Im Entwicklungszweig versucht der Client den Widerruf unmittelbar mit dem gerade empfangenen Token. Die Anmeldung bleibt gesperrt. Mit simuliertem Speicher und HTTP-Dienst geprüft. Ein fehlgeschlagener Widerruf bleibt als Betriebsrisiko bestehen.
+
+## DF-005: Lokale Sitzung nach Löschfehler weiter aktiv
+
+In 0.3.0 verhinderte ein Fehler beim Löschen des Tokens das Zurücksetzen des lokalen Anmeldestatus. Im Entwicklungszweig sperrt DeskFlow die Sitzung einschließlich des zugehörigen Backend-Zugangs vor dem Speicherzugriff. Mit bestätigtem und ausgebliebenem Serverwiderruf im simulierten Desktopablauf geprüft. Der Client merkt sich die betroffene Eintragskennung nur bis zum Ende seiner eigenen Laufzeit. Die Bereinigung über einen Neustart hinweg und die Prüfung am echten Windows-Anmeldespeicher stehen aus.
+
+## DF-006: Verlorener Zugriff bei laufender Sitzung
+
+Die Nachprüfung des Entwicklungsstands nach DF-004 und DF-005 zeigte, dass bei einem Lesefehler oder fehlenden Token der gemeinsame Anmeldestatus aktiv bleiben konnte. Eine bereits geöffnete Verwaltung konnte weiterhin Daten anzeigen. Im korrigierten Entwicklungszweig beenden beide Fenster den geschützten Zugriff bei der nächsten betroffenen Anfrage. Ohne lesbares Token ist ein Widerruf auf dem Server nicht bestätigt. Die Sitzung kann dort bis zum Ablauf gültig bleiben. Mit simuliertem Lesefehler, fehlendem Eintrag, Status 401 und verzögerter Antwort geprüft.

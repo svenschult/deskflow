@@ -4,7 +4,7 @@ Prüfstand vom 26. Dezember 2026 für Version 0.3.0, Commit `7b38912175bf783d3da
 
 ## Entscheidungsvorschlag für die Projektleitung
 
-DeskFlow bleibt im Testbetrieb mit fiktiven Daten. Zuerst die beiden reproduzierten Sitzungsfehler absichern und parallel den Umfang der Komplettsicherung festlegen. Vor produktiver Nutzung müssen alle P0-Nachweise vorliegen. Versionsziele im [Projektplan](project_plan.md) bleiben Planungsannahmen. Grundlegende Architekturentscheidungen, Übernahme nach main und jede Veröffentlichung erfordern jeweils Svens Freigabe.
+DeskFlow bleibt im Testbetrieb mit fiktiven Daten. Die verbleibenden Sitzungsrisiken prüfen und parallel den Umfang der Komplettsicherung festlegen. Vor produktiver Nutzung müssen alle P0-Nachweise vorliegen. Versionsziele im [Projektplan](project_plan.md) bleiben Planungsannahmen. Grundlegende Architekturentscheidungen, Übernahme nach main und jede Veröffentlichung erfordern jeweils Svens Freigabe.
 
 ## Was heute funktioniert
 
@@ -23,10 +23,11 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 ### P0.1 Sitzungen auch bei Speicher- und Netzfehlern beenden
 
-Zwei offene Fehler in 0.3.0 wurden mit einem simulierten HTTP-Dienst und einem Speicherobjekt reproduziert. Für beide Fälle jeweils zuerst einen dauerhaften Regressionstest in `tests/test_remote.py` ergänzen.
+**Teilweise umgesetzt und mit Attrappen geprüft.** Der Prüfstand 0.3.0 bleibt die Grundlage für den Vergleich. Die folgenden Änderungen betreffen den Entwicklungszweig `fix/sitzungssicherheit`.
 
-1. In `client.py:156–168` schlägt `set_password` nach erfolgreichem Login mit OSError fehl. Die Attrappe erfasste nur den Login. Die erzeugte Sitzung kann bis zum Ablauf bestehen bleiben. Den Widerruf unmittelbar mit dem noch verfügbaren Sitzungstoken versuchen, lokale Freigaben verwerfen und den nicht bestätigten Widerruf kenntlich machen.
-2. In `client.py:170–182` schlägt `delete_password` nach bestätigtem Logout fehl. `logged` bleibt wahr. Den lokalen Zugriff unabhängig vom Löschergebnis sperren, den verbleibenden Speichereintrag zur sicheren Bereinigung vormerken und die deutsche Fehlermeldung ohne vertrauliche Details anzeigen.
+1. DF-004 und DF-005 in `client.py` betreffen Schreiben und Löschen im Anmeldespeicher. Der Client versucht nach einem Schreibfehler oder fehlgeschlagener erster Leseprüfung den Widerruf mit dem gerade erhaltenen Token. Er sperrt die Sitzung vor dem Löschen und meldet eine ausstehende Bereinigung.
+2. DF-006 betrifft ein fehlendes oder nicht lesbares Token während der Arbeit. Desktop und Backend verlieren gemeinsam den Zugriff. Ohne lesbares Token bleibt der Serverwiderruf unbestätigt. Bei abgelaufener Sitzung führt eine Serverantwort mit Status 401 zur lokalen Sperre.
+3. `tests/test_remote.py` prüft die Fehlerzustände, das Schließen der Verwaltung, verworfene verspätete Antworten und die Abschirmung sensibler Fehlerdetails. Offen bleiben die Prüfung mit dem Windows-Anmeldespeicher in einer isolierten Testumgebung und die Bereinigung nach einem Neustart.
 
 Danach die in [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) beschriebenen Verbindungsabbrüche behandeln. Sitzungsübersicht mit gezieltem Widerruf vorsehen, beim Sperren ungespeicherte Eingaben ankündigen und verspätete Antworten verwerfen. Die Fehlergrenzen in `connection.py:29–45` und `database_job.py:25–32` durch Tests für Zeitüberschreitung und Wiederholung absichern.
 
@@ -80,7 +81,7 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 
 | Bezug | Orientierung | Verantwortlich und vorzulegender Nachweis | Stand |
 | --- | --- | --- | --- |
-| P0.1 und P1 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung dokumentiert Rollenmatrix, Ablehnungen und Sitzungsentzug je Version. | Teilweise getestet, zwei Speicherfehler offen |
+| P0.1 und P1 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung dokumentiert Rollenmatrix, Ablehnungen und Sitzungsentzug je Version. | DF-004 bis DF-006 mit Attrappen geprüft, Betriebsnachweis offen |
 | P0.2 | Art. 32 DSGVO und CON.1, CON.3 | Betrieb legt Inventar, Schlüsselverfahren und gemessenen Wiederanlauf einschließlich Negativtests vor. | Komplettnachweis fehlt |
 | P0.3 | Art. 5, 6, 12 bis 22, 30, 35 DSGVO und CON.2 | Fachverantwortliche und Datenschutz prüfen Verarbeitungsverzeichnis, Fristen, Betroffenenanfragen und Risikobewertung. | Offen |
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
@@ -89,8 +90,8 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 ## Prüfprotokoll und Bereinigung
 
 - 94 versionierte Dateien inventarisiert. Alle 46 versionierten Python-Dateien strukturell analysiert. Funktionspfade und ausgewählte Fehlerfälle vertieft geprüft. Eine manuelle Zeilenprüfung sämtlicher Dateien und eine Messung der Zweigabdeckung stehen aus.
-- Im separaten Worktree mit vorhandener Entwicklungsumgebung liefen 63 Pytest-Fälle erfolgreich in 28,68 Sekunden. Eine Starlette-Warnung betrifft HTTPX. Qt lief ohne sichtbares Fenster. `tests/test_deskflow.py` prüft den Modulstart, Neustart und Betriebsartwechsel. `tests/test_database.py`, `tests/test_remote.py` und `tests/test_server.py` verwenden temporäre Datenbanken oder Attrappen. Die zwei zusätzlichen Speicherfehler aus P0.1 liegen außerhalb dieser Tests. Ruff meldete beim lokalen Prüflauf keine Beanstandung.
+- Im separaten Worktree mit vorhandener Entwicklungsumgebung liefen 63 Pytest-Fälle erfolgreich in 28,68 Sekunden. Eine Starlette-Warnung betrifft HTTPX. Qt lief ohne sichtbares Fenster. `tests/test_deskflow.py` prüft den Modulstart, Neustart und Betriebsartwechsel. `tests/test_database.py`, `tests/test_remote.py` und `tests/test_server.py` verwenden temporäre Datenbanken oder Attrappen. Dieser ursprüngliche Prüflauf ging den Regressionstests für DF-004 bis DF-006 voraus. Ruff meldete beim lokalen Prüflauf keine Beanstandung.
 - Keine Neuinstallation, keine visuelle Abnahme, kein echter Windows-Anmeldespeicher, keine PostgreSQL-Instanz, kein Deployment und keine Wiederherstellung ausgeführt. Vorhandene Laborberichte bleiben getrennt von den aktuellen Ergebnissen.
 - Der Vergleich der Git-Objektkennungen ergab keine identischen versionierten Dateien. Die beiden Compose-Dateien erfüllen unterschiedliche Aufgaben. Für Logoformate und Bildschirmfotos ist keine Löschfreigabe ableitbar. Keine Datei ist bisher eindeutig entbehrlich.
 - Nach Prüfung dieser Roadmap die fachlichen Anforderungen in `project_plan.md` erhalten und dessen doppelte Prioritätsplanung durch einen Verweis ersetzen. Verweise aus [README](../README.md), [Architektur](ARCHITECTURE.md) und [Sicherheit](SECURITY.md) prüfen. Eine zentrale deutsche README beibehalten. Vor einer Bereinigung Verwendungen, Paketinhalt und Links testen. Private und unversionierte Dateien bleiben unangetastet.
-- P0.1 nach Freigabe mit Version, Auswirkung und Status in [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) aufnehmen. Erst nach geprüfter Behebung Ursache und Vorbeugung in [LEARNINGJOURNEY.md](../LEARNINGJOURNEY.md) und die Änderung in [CHANGELOG.md](../CHANGELOG.md) festhalten.
+- Die Befunde zu P0.1 stehen in [KNOWN_ISSUES.md](../KNOWN_ISSUES.md), Ursachen und Prüfverfahren in [LEARNINGJOURNEY.md](../LEARNINGJOURNEY.md). Der [CHANGELOG](../CHANGELOG.md) führt die Änderungen bis zur Freigabe als unveröffentlicht.

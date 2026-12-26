@@ -82,6 +82,12 @@ Pytest prüft Desktop und Server. Ein gesonderter Prüflauf startet einen tempor
 
 Der Server läuft im [lokalen Ubuntu-Labor](docs/DEPLOYMENT.md). Die TLS-Verbindung des Windows-Clients und die Wiederherstellung mit Testdaten wurden geprüft. Der [Projektplan](docs/project_plan.md) beschreibt die ausstehenden Betriebsprüfungen und späteren Versionsziele.
 
+Die [Entwicklungsroadmap](docs/ENTWICKLUNGSROADMAP.md) ordnet die nächsten Schritte nach Priorität. Im aktuellen Entwicklungsstand bricht DeskFlow die Anmeldung ab, wenn der Windows-Anmeldespeicher das Sitzungstoken nicht speichern kann oder es beim ersten Lesen nicht unverändert zurückgibt. Die Anwendung versucht sofort, die neue Serversitzung zu widerrufen. Bei der Abmeldung sperrt sie den lokalen Zugriff auch dann, wenn der Speichereintrag erhalten bleibt.
+
+Fehlt das Sitzungstoken später bei einer geschützten Anfrage oder lässt es sich nicht lesen, sperrt DeskFlow den Arbeitsbereich und die Verwaltung. Ohne Token kann der Client den Serverwiderruf nicht anfordern.
+
+Ein Hinweis auf einen unbestätigten Widerruf bedeutet, dass die Sitzung auf dem Server noch gültig sein kann. Bei ausstehender Bereinigung vor dem Schließen den Anmeldespeicher prüfen und die Anmeldung im selben Fenster erneut versuchen. Nach einem Neustart kann ein zurückgebliebener Eintrag eine manuelle Bereinigung erfordern. DeskFlow verwendet ihn bei einer neuen Anmeldung nicht wieder.
+
 ## Sicherheit und Datenschutz
 
 Serverkonten und lokale Daten bleiben getrennt. Externe Serveradressen erfordern HTTPS. Zugangsdaten, Datenbanken und persönliche Inhalte gehören nicht in die Versionsverwaltung. Eine unabhängige Sicherheits- oder Datenschutzprüfung steht aus.

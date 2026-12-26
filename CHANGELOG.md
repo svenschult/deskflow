@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+- Die Anmeldung bleibt bei einem Schreibfehler oder einer fehlgeschlagenen ersten Leseprüfung im Anmeldespeicher gesperrt. DeskFlow versucht, die soeben erstellte Sitzung auf dem Server zu beenden (DF-004).
+- Auch bei Löschfehlern erlischt der lokale Zugriff einschließlich der Backend-Freigabe. DeskFlow meldet einen unbestätigten Serverwiderruf und eine ausstehende lokale Bereinigung getrennt (DF-005).
+- Ein fehlendes oder unlesbares Sitzungstoken und eine abgelaufene Sitzung sperren beide Fenster. Verspätete Antworten öffnen die geschützte Ansicht nicht erneut (DF-006).
+
 ## Version 0.3.0 (Vorabversion vom 16. Dezember 2026)
 
 - [DF-003](KNOWN_ISSUES.md#df-003) behoben. Die Rückkehr aus dem Backend aktiviert den bisherigen Arbeitsbereich und sperrt den administrativen Zugang. Die persönliche Sitzung bleibt bestehen.

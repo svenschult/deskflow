@@ -317,6 +317,11 @@ class BackendWindow(QMainWindow):
                     self.client = data[0]
                 self.revoke()
                 return
+            if not self.client.logged:
+                self.host.login_page(
+                    self.client.session_notice or "Bitte erneut anmelden."
+                )
+                return
             self.page.setEnabled(True)
             self.loading.set_loading(False)
             if error:
@@ -394,7 +399,11 @@ class BackendWindow(QMainWindow):
     def revoke(self) -> None:
         def done(_: dict, error: ClientError | None) -> None:
             self.host.backend = None
-            if self.host.user and not self.host.leaving:
+            if self.host.user and not self.host.client.logged and not self.host.leaving:
+                self.host.login_page(
+                    self.host.client.session_notice or "Bitte erneut anmelden."
+                )
+            elif self.host.user and not self.host.leaving:
                 self.host.message.setText(
                     "Backend lokal gesperrt. Serverbestätigung fehlt."
                     if error

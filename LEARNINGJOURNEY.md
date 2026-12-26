@@ -113,3 +113,19 @@ Die Regressionstests prüfen die bisherige Ansicht, die persönliche Sitzung und
 ## Versionskontrolle bei der Bereitstellung
 
 Beim Update auf 0.3.0 meldete der Status-Endpunkt Erfolg, obwohl im laufenden Container und im neu gebauten Abbild noch 0.2.0 stand. Auf dem Gast enthielt die übertragene Paketdatei bereits 0.3.0. Das Archiv setzte ihren Änderungszeitpunkt auf null und die Dateigröße blieb gleich. Auch ein erster Build ohne Cache brachte keine Änderung. Nach Aktualisierung des Zeitstempels, erneutem Build und gezieltem Austausch des API-Containers war die Version korrekt. Eine Wiederverwendung des Build-Kontexts ist plausibel. Der genaue interne Mechanismus wurde nicht nachgewiesen. Künftig Quellstand, Abbild und laufenden Container getrennt vergleichen.
+
+## Anmeldung und lokale Sperre bei Speicherfehlern
+
+Der erste Test für DF-004 zeigte nach erfolgreicher Serveranmeldung nur die Anfrage an den Anmeldeendpunkt. Für DF-005 blieb der Client selbst nach bestätigter Abmeldung lokal angemeldet. In beiden Fällen hing die nächste Schutzmaßnahme vom Erfolg eines Speicherzugriffs ab.
+
+Jetzt kann der Client den Widerruf mit dem gerade empfangenen Token über denselben HTTP-Transport anfordern. Desktop und Backend teilen sich den Sperrzustand der jeweiligen Sitzung. Jede neue Anmeldung erhält eine eigene Speicherkennung. Bleibt die Bereinigung offen, versucht derselbe Client sie vor dem nächsten Login erneut. Ein nicht angelegter Eintrag gilt erst dann als erledigt, wenn der Speicher seine Abwesenheit bestätigt.
+
+Die acht Varianten in `test_vault_failure` kombinieren einen erreichbaren oder unterbrochenen Widerruf mit vier Speicherzuständen. Sie prüfen den Fehler vor dem Schreiben, nach dem Schreiben, beim Löschen und bei beiden Vorgängen. Die Tests kontrollieren die sichtbare Anmeldeseite, die gesperrten Folgeanfragen, die Fehlermeldungen und die erneute Anmeldung mit einer neuen Kennung.
+
+Die erste Leseprüfung gehört noch zur Anmeldung. Gibt der Speicher nach erfolgreichem Schreiben keinen oder einen anderen Wert zurück, unterbleibt der Profilabruf. Der Client versucht einmal, die neue Sitzung mit dem gerade vom Server erhaltenen Token zu widerrufen. Dafür behält er keine zusätzliche Kopie über die Anmeldung hinaus. Der Test `test_first_vault_read` prüft auch, ob ein ausstehendes Löschen unabhängig vom Ergebnis des Widerrufs gemeldet wird.
+
+## Zugriffsverlust bei geöffnetem Backend
+
+Bei DF-006 reichte es nicht aus, nur die aktuelle Anfrage abzulehnen. Beide Fenster verwenden eigene Hintergrundaufträge. Deshalb prüfen sie den gemeinsamen Sitzungsstatus erneut, bevor sie Ergebnisse anzeigen. Ein Test hält eine Antwort aus der Verwaltung zurück, lässt im Hauptfenster die Sitzung ablaufen und gibt die Antwort erst danach frei. Die Anmeldeseite bleibt sichtbar und die zurückgehaltenen Daten gelangen nicht zur Anzeige.
+
+Fehlermeldungen des Speichers und des HTTP-Transports können vertrauliche Inhalte enthalten. Der Client erzeugt eigene Meldungen und löst die bereinigten Fehler außerhalb der ursprünglichen Ausnahmebehandlung aus. Tests mit synthetischen Markern prüfen Meldung, Ausnahmeverkettung und Protokollausgabe.

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QMainWindow,
@@ -108,6 +109,10 @@ class RemoteWindow(QMainWindow):
     def login_page(self, message: str = "Nicht angemeldet") -> None:
         self.timer.stop()
         self.user = {}
+        if self.backend and not self.backend.locked:
+            self.backend.close()
+        for dialog in self.findChildren(QDialog):
+            dialog.reject()
         self.nav.hide()
         self.brand.show()
         self.nav.space.hide()
@@ -364,6 +369,9 @@ class RemoteWindow(QMainWindow):
 
         def done(data: dict, error: ClientError | None) -> None:
             self.centralWidget().setEnabled(True)
+            if not self.client.logged and (self.user or not error):
+                self.login_page(self.client.session_notice or "Bitte erneut anmelden.")
+                return
             if error:
                 if (
                     error.status == 401
@@ -410,9 +418,9 @@ class RemoteWindow(QMainWindow):
             self.centralWidget().setEnabled(False)
 
             def finish(data: dict, error: ClientError | None) -> None:
-                if self.client.logged:
+                if error or self.client.logged:
                     self.centralWidget().setEnabled(True)
-                    self.message.setText("Anmeldespeicher prüfen.")
+                    self.login_page(str(error) if error else "Anmeldespeicher prüfen.")
                     return
                 self.close()
 

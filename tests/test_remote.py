@@ -171,7 +171,20 @@ def test_desktop_session(tmp_path: Path, role: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "reason", ["manual", "timeout", "logout", "return", "escape", "offline", "dirty"]
+    "reason",
+    [
+        "manual",
+        "timeout",
+        "logout",
+        "return",
+        "escape",
+        "offline",
+        "dirty",
+        "missing",
+        "read",
+        "expired",
+        "late",
+    ],
 )
 def test_backend_window(
     tmp_path: Path, reason: str, monkeypatch: pytest.MonkeyPatch
@@ -193,11 +206,14 @@ def test_backend_window(
         "roles": [ADMIN],
         "permissions": rights,
     }
+    expired = False
     locked = []
     unlocks = []
 
     def handle(request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        if expired:
+            return httpx.Response(401, json={})
         if path.endswith("/backend/login"):
             unlocks.append("login")
             return httpx.Response(200, json={"approval": grant, "permissions": rights})
@@ -250,6 +266,51 @@ def test_backend_window(
     tiles.tiles["Benutzer- und Mitarbeiterverwaltung"].click()
     wait(backend)
     assert isinstance(backend.page.widget(), Directory)
+    if reason in ("missing", "read", "expired", "late"):
+        from threading import Event
+
+        admin = backend.client
+        shown = []
+        release = Event()
+        if reason == "late":
+            backend.dispatch(lambda: release.wait(3), shown.append)
+        if reason == "read":
+
+            def broken(*args):
+                raise OSError(token)
+
+            monkeypatch.setattr(vault, "get_password", broken)
+            backend.directory()
+        else:
+            if reason == "missing":
+                vault.values.clear()
+            else:
+                expired = True
+            window.ping()
+        try:
+            for _ in range(200):
+                QTest.qWait(10)
+                if not window.user:
+                    break
+            assert (
+                not window.user and not window.buttons and window.password.isVisible()
+            )
+            assert not client.logged and not admin.logged and not admin.approval
+            assert not any(
+                w.isVisible() and w is backend for w in app.topLevelWidgets()
+            )
+            assert token not in window.message.text()
+            if not expired:
+                assert "nicht bestätigt" in window.message.text()
+        finally:
+            release.set()
+        for _ in range(200):
+            QTest.qWait(10)
+            if not window.backend:
+                break
+        assert not shown and not window.backend
+        window.close()
+        return
     if reason in ("return", "manual"):
         window.showMinimized()
         app.processEvents()
@@ -308,3 +369,187 @@ def test_backend_window(
     settings.sync()
     window.deleteLater()
     QTest.qWait(10)
+
+
+@pytest.mark.parametrize("failure", ["set", "delete", "both", "absent"])
+@pytest.mark.parametrize("online", [True, False])
+def test_vault_failure(failure: str, online: bool, tmp_path: Path) -> None:
+    app = QApplication.instance() or QApplication(
+        ["deskflow", "-platform", "offscreen"]
+    )
+    token = secrets.token_urlsafe(32)
+    calls = []
+
+    class BrokenVault(Vault):
+        broken = True
+
+        def set_password(self, service, key, value):
+            if self.broken and failure == "absent":
+                raise OSError(token)
+            super().set_password(service, key, value)
+            if self.broken and failure != "delete":
+                raise OSError(token)
+
+        def get_password(self, service, key):
+            return self.values.get((service, key))
+
+        def delete_password(self, service, key):
+            if self.broken and failure != "set":
+                raise OSError(token)
+            super().delete_password(service, key)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        action = request.url.path.split("/")[-1]
+        calls.append(action)
+        if action == "login":
+            assert "Authorization" not in request.headers
+            return httpx.Response(200, json={"token": token})
+        assert request.headers["Authorization"] == "Bearer " + token
+        if action == "logout":
+            assert not client.logged
+            if not online:
+                raise httpx.ReadError(token)
+            return httpx.Response(200, json={})
+        if action == "setup":
+            return httpx.Response(200, json={"approval": "test", "permissions": []})
+        return httpx.Response(
+            200,
+            json={
+                "username": "demo",
+                "display": "Demo",
+                "roles": [ADMIN],
+                "permissions": sorted(BASE | ROLES[ADMIN]),
+            },
+        )
+
+    vault = BrokenVault()
+    client = Client(DEFAULT, vault, httpx.MockTransport(handle))
+    window = RemoteWindow(
+        QSettings(str(tmp_path / "test.ini"), QSettings.IniFormat), client
+    )
+    window.show()
+    app.processEvents()
+    window.username.setText("demo")
+    window.password.setText(secrets.token_urlsafe(20))
+    window.sign_in()
+    wait(window)
+    if failure == "delete":
+        assert window.user
+        admin, _ = client.unlock("setup", {})
+        window.logout()
+        wait(window)
+        assert not admin.logged and not admin.approval
+        with pytest.raises(ClientError):
+            admin.request("GET", "users")
+    else:
+        assert calls == ["login", "logout"]
+    assert calls[-1] == "logout"
+    assert not window.user and not window.buttons and not client.logged
+    assert window.password.isVisible() and not window.password.text()
+    message = window.message.text()
+    assert "Anmeldespeicher" in message and token not in message
+    assert ("nicht bestätigt" in message) == (not online)
+    assert ("Bereinigung" in message) == (failure in ("both", "delete"))
+    with pytest.raises(ClientError):
+        client.request("GET", "me")
+    assert calls[-1] == "logout"
+    old = set(vault.values)
+    assert bool(old) == (failure in ("both", "delete"))
+    if old:
+        with pytest.raises(ClientError, match="Bereinigung"):
+            client.login({})
+        assert calls[-1] == "logout"
+    vault.broken = False
+    client.login({})
+    assert len(vault.values) == 1 and old.isdisjoint(vault.values)
+    if failure == "delete":
+        assert not admin.logged
+    window.close()
+    wait(window)
+    assert not vault.values
+    if not online:
+        assert window.isVisible() and not window.user
+        assert "nicht bestätigt" in window.message.text()
+        window.close()
+
+
+@pytest.mark.parametrize("problem", ["missing", "read", "transport"])
+def test_session_error_details(problem, monkeypatch, caplog):
+    marker = secrets.token_urlsafe(32)
+    vault = Vault()
+    calls = []
+
+    def handle(request):
+        calls.append(request.url.path)
+        if len(calls) == 1:
+            return httpx.Response(200, json={"token": marker})
+        if len(calls) == 2:
+            return httpx.Response(200, json={"must_change": True})
+        raise httpx.ReadError(marker)
+
+    client = Client(DEFAULT, vault, httpx.MockTransport(handle))
+    client.login({})
+    if problem == "missing":
+        vault.values.clear()
+        monkeypatch.setattr(vault, "get_password", lambda *_: None)
+    elif problem == "read":
+
+        def broken(*args):
+            raise OSError(marker)
+
+        monkeypatch.setattr(vault, "get_password", broken)
+    with pytest.raises(ClientError) as caught:
+        client.request("GET", "me")
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert marker not in str(caught.value) + caplog.text
+    if problem != "transport":
+        assert not client.logged
+        assert "nicht bestätigt" in str(caught.value)
+        with pytest.raises(ClientError):
+            client.request("GET", "me")
+        assert len(calls) == 2
+
+
+@pytest.mark.parametrize("failure", ["missing", "read", "cleanup", "mismatch"])
+@pytest.mark.parametrize("online", [True, False])
+def test_first_vault_read(failure: str, online: bool, caplog) -> None:
+    token = secrets.token_urlsafe(32)
+    calls = []
+
+    class UnreadableVault(Vault):
+        def get_password(self, service, key):
+            if failure == "mismatch":
+                return "anderer-eintrag"
+            if failure == "missing":
+                return None
+            raise OSError(token)
+
+        def delete_password(self, service, key):
+            if failure == "cleanup":
+                raise OSError(token)
+            super().delete_password(service, key)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path.split("/")[-1])
+        if calls == ["login"]:
+            return httpx.Response(200, json={"token": token})
+        assert calls == ["login", "logout"] and not client.logged
+        assert request.headers["Authorization"] == "Bearer " + token
+        if not online:
+            raise httpx.ReadError(token)
+        return httpx.Response(200, json={})
+
+    vault = UnreadableVault()
+    client = Client(DEFAULT, vault, httpx.MockTransport(handle))
+    with pytest.raises(ClientError) as caught:
+        client.login({})
+    message = str(caught.value)
+    assert not client.logged and message == client.session_notice
+    assert token not in message + caplog.text
+    assert caught.value.__context__ is None and caught.value.__cause__ is None
+    assert ("Bereinigung" in message) == bool(vault.values) == (failure == "cleanup")
+    with pytest.raises(ClientError):
+        client.request("GET", "me")
+    client.logout()
+    assert calls == ["login", "logout"]
+    assert ("nicht bestätigt" in message) == (not online)
