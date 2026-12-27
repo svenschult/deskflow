@@ -1,10 +1,16 @@
-"""Ausschließlich synthetische JSON-Dokumente im Arbeitsspeicher."""
+"""Ausschließlich synthetische Prüfdaten im Arbeitsspeicher."""
 
+import hashlib
 import json
 
 import pytest
 
-from tools.backup_inventory import InventoryError, Report, validate_inventory
+from tools.backup_inventory import (
+    InventoryError,
+    Report,
+    validate_contents,
+    validate_inventory,
+)
 
 
 def encode(data):
@@ -232,3 +238,59 @@ def test_repeated_file_and_unexpected_manifest_item():
     package["manifest"]["files"]["extra"] = {"bytes": 2, "sha256": "0" * 64}
     with pytest.raises(InventoryError):
         validate_inventory(encode(plan), encode(actual))
+
+
+@pytest.fixture
+def sample():
+    plan, actual = series()
+    contents = {}
+    for source, package in actual["sources"].items():
+        contents[source] = {}
+        for name, info in package["manifest"]["files"].items():
+            data = b"\x00\xff" + source.encode() + name.encode()
+            contents[source][name] = data
+            info.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    return plan, actual, contents
+
+
+def test_contents(sample):
+    plan, actual, contents = sample
+    args = encode(plan), encode(actual)
+    assert validate_contents(*args, contents) == validate_inventory(*args)
+    actual["sources"]["db"]["manifest"]["schema"] = "fremd"
+    with pytest.raises(InventoryError):
+        validate_contents(encode(plan), encode(actual), contents)
+
+
+@pytest.mark.parametrize("source", [True, False])
+@pytest.mark.parametrize("extra", [True, False])
+def test_contents_exact_keys(sample, source, extra):
+    plan, actual, contents = sample
+    target = contents if source else contents["pc"]
+    if extra:
+        target["Marker"] = {} if source else b"Marker"
+    else:
+        target.popitem()
+    with pytest.raises(InventoryError) as error:
+        validate_contents(encode(plan), encode(actual), contents)
+    assert "Marker" not in str(error.value)
+
+
+@pytest.mark.parametrize("change", ["length", "digest", "same_size", "type"])
+def test_contents_mismatch(sample, change):
+    plan, actual, contents = sample
+    name = "settings.json.age"
+    info = actual["sources"]["pc"]["manifest"]["files"][name]
+    if change == "length":
+        info["bytes"] += 1
+    elif change == "digest":
+        info["sha256"] = "0" * 64
+    elif change == "same_size":
+        contents["pc"][name] = contents["ui"][name]
+    else:
+        contents["pc"][name] = bytearray(contents["pc"][name])
+    args = encode(plan), encode(actual)
+    validate_inventory(*args)
+    with pytest.raises(InventoryError) as error:
+        validate_contents(*args, contents)
+    assert str(error.value) == "Nutzdaten stimmen nicht mit dem Manifest überein."

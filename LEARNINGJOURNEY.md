@@ -197,3 +197,7 @@ Die Starttests setzen den Quellpfad des Worktrees ausdrücklich. Deshalb haben w
 ## Titellänge im lokalen Planer
 
 Das Qt-Eingabefeld zählte UTF-16-Codeeinheiten. Bei 99 Buchstaben, einem Kalender-Emoji und einem weiteren Buchstaben kamen nur die ersten 99 Buchstaben in SQLite an. Die bestehende Titelprüfung erhielt bereits gekürzten Text. Ohne die vorzeitige Begrenzung im Feld kann sie den Entwurf zurückweisen. Nach Entfernen des letzten Buchstabens bleiben genau 100 Zeichen einschließlich des Emojis erhalten.
+
+## Gleiche Länge, anderer Inhalt
+
+Zwei fiktive Quellen liefern gleich lange Bytefolgen für denselben logischen Dateinamen. Der Test vertauscht eine davon. Die Metadatenprüfung bleibt erfolgreich, der Inhaltsabgleich erkennt die Abweichung anhand der Prüfsumme. Ob das Manifest selbst vertrauenswürdig ist, muss unabhängig geprüft werden.

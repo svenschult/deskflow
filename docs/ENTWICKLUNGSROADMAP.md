@@ -39,7 +39,7 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 ### P0.2 Verschlüsselte Komplettsicherung und Wiederanlauf
 
-**P0.2a liegt als [technisches Konzept](SICHERUNGSKONZEPT.md) vor.** Werkzeugwahl, Aufbewahrung und Zeitvorgaben sind Vorschläge. [P0.2b](SICHERUNGSKONZEPT.md#p02b-im-isolierten-versuch) prüft synthetische Soll-Listen und Manifestangaben im Arbeitsspeicher. Vor P0.2c sind Werkzeug und Integration freizugeben. Die verschlüsselte Sicherung und der unabhängige Wiederanlauf sind noch nicht umgesetzt oder abgenommen.
+**P0.2a liegt als [technisches Konzept](SICHERUNGSKONZEPT.md) vor.** Werkzeugwahl, Aufbewahrung und Zeitvorgaben sind Vorschläge. [P0.2b](SICHERUNGSKONZEPT.md#p02b-im-isolierten-versuch) prüft synthetische Soll-Listen und Manifestangaben im Arbeitsspeicher. Der [Teilversuch P0.2c](SICHERUNGSKONZEPT.md#p02c--synthetischer-inhaltsabgleich) vergleicht zusätzlich Länge und SHA-256 künstlicher Nutzdaten je Quelle. Für den verschlüsselten Paketversuch stehen Werkzeug- und Integrationsfreigabe aus. Die verschlüsselte Sicherung und der unabhängige Wiederanlauf sind noch nicht umgesetzt oder abgenommen.
 
 `deployment/backup.sh:5–11` erstellt einen PostgreSQL-Dump mit restriktiven Dateirechten und prüft dessen Inhaltsverzeichnis. Eine Verschlüsselung ist im Skript nicht vorgesehen. `deployment/restore.sh:7–14` erzeugt eine getrennte Datenbank im selben Dienst und zählt ausgewählte Datensätze. Beide Schritte lassen den Verlust des gesamten Systems und die Wiederherstellung lokaler Daten offen.
 

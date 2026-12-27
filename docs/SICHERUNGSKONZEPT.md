@@ -110,11 +110,19 @@ Der [Prototyp](../tools/backup_inventory.py) ist nur über Python aufrufbar. Er 
 | `settings` | `settings-1` | Nur `settings.json.age` bis 64 KiB, sofern keine lokale Datenbank erwartet wird |
 | `server` | `alembic-0002` | `server.dump.age` bis 8 GiB |
 
-Bei erfolgreicher Prüfung enthält `Report` nur die Anzahl der Quellen, die Anzahl der Nutzdateien und die deklarierte Gesamtgröße. Eine Abweichung führt zu `InventoryError` mit einer deutschen Meldung ohne übernommene Eingabewerte. Der Versuch kontrolliert ausschließlich die gemeldeten Metadaten. Er prüft weder vorhandene Dateien, tatsächliche Größen, Prüfsummenwerte, Tabelleninhalte, Herkunft oder Verschlüsselung noch die Wiederherstellbarkeit. Weitere Angaben des vollständigen Konzeptes wie Aufnahmezeitraum, Werkzeugstände, Ausschlüsse und der externe Nachweis sind in dieser Teilprüfung noch nicht enthalten.
+Bei erfolgreicher Prüfung enthält `Report` nur die Anzahl der Quellen, die Anzahl der Nutzdateien und die deklarierte Gesamtgröße. Eine Abweichung führt zu `InventoryError` mit einer deutschen Meldung ohne übernommene Eingabewerte. `validate_inventory` kontrolliert ausschließlich die gemeldeten Metadaten. Er prüft weder vorhandene Dateien, tatsächliche Größen, Prüfsummenwerte, Tabelleninhalte, Herkunft oder Verschlüsselung noch die Wiederherstellbarkeit. Weitere Angaben des vollständigen Konzeptes wie Aufnahmezeitraum, Werkzeugstände, Ausschlüsse und der externe Nachweis sind in dieser Teilprüfung noch nicht enthalten.
+
+## P0.2c – Synthetischer Inhaltsabgleich
+
+`validate_contents(expected, observed, contents)` prüft zuerst dieselben Metadaten wie `validate_inventory`. Das dritte Argument ist ein verschachteltes Python-Wörterbuch im Arbeitsspeicher. Unter jeder Quellenkennung steht für jeden Namen aus `manifest.files` genau ein künstlicher `bytes`-Wert. Das Manifest selbst gehört nicht dazu. Die Endung `.age` dient hier nur als Teil des logischen Namens.
+
+Die Funktion vergleicht Länge und SHA-256 der unveränderten Nutzdaten mit den Angaben im Manifest. Fehlt ein Eintrag, kommt einer hinzu oder weichen die Werte ab, meldet sie `InventoryError` ohne Eingabedetails. Bei Erfolg liefert sie denselben `Report` wie die Metadatenprüfung.
+
+Wer Nutzdaten und Manifest gemeinsam austauscht, kann passende Prüfsummen angeben. Der spätere Einsatz setzt deshalb ein unabhängig authentifiziertes Manifest voraus. Dieser Teilversuch prüft weder Verschlüsselung noch Herkunft, fachliche Gültigkeit oder Wiederherstellbarkeit.
 
 ## Reihenfolge der Umsetzung
 
 1. **P0.2b** liegt als isolierter Inventar- und Manifestprüfer für synthetische Daten vor. Die Tests akzeptieren bekannte Profile, erkennen jede fehlende Quelle und weisen unzulässige Namen, doppelte Einträge, Größenüberschreitungen und unbekannte Versionen ab. Dafür sind keine neuen Abhängigkeiten erforderlich.
-2. **P0.2c** erprobt nach Werkzeugfreigabe ein einzelnes synthetisches Arbeitsplatzpaket. Die lokale Wiederherstellung einschließlich Einstellungen und alle einschlägigen Negativtests müssen auf einem zweiten Ziel bestehen. Die Prüfung auf Klartextreste schließt einen erzwungenen Abbruch ein.
+2. **P0.2c** umfasst bisher den synthetischen Inhaltsabgleich. Der nächste Versuch erprobt nach Werkzeugfreigabe ein einzelnes synthetisches Arbeitsplatzpaket. Die lokale Wiederherstellung einschließlich Einstellungen und alle einschlägigen Negativtests müssen auf einem zweiten Ziel bestehen. Die Prüfung auf Klartextreste schließt einen erzwungenen Abbruch ein.
 3. **P0.2d** ergänzt nach Laborfreigabe PostgreSQL mit synthetischen Konten. Der Wiederanlauf muss ohne bestehende Clusterrollen, ohne aktive Freigaben und mit nachgewiesenem Rechteentzug gelingen.
 4. **P0.2e** führt beide Pakete mit Betriebspaket, Offline-Kopie und Ersatzschlüssel zusammen. Erst ein unabhängiges Übungsprotokoll mit erreichten Zeitvorgaben, abgeschlossenen Negativtests und dokumentierter Entscheidung schließt P0.2 ab.

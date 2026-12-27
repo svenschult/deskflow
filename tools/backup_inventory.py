@@ -1,5 +1,6 @@
-"""P0.2b: Strukturprüfung synthetischer Metadaten ohne Dateizugriff."""
+"""Prüfung synthetischer Metadaten und Nutzdaten ohne Dateizugriff."""
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -108,6 +109,11 @@ def _package(value: object, profile: str, source: str, run: str) -> tuple[int, i
 
 def validate_inventory(expected: bytes, observed: bytes) -> Report:
     """Vergleicht getrennt vorgegebene Soll-Liste und synthetische Paketübersicht."""
+    report, _ = _validated_inventory(expected, observed)
+    return report
+
+
+def _validated_inventory(expected: bytes, observed: bytes) -> tuple[Report, dict]:
     plan, actual = _document(expected), _document(observed)
     sources = plan["sources"]
     if plan["run"] != actual["run"] or sources.keys() != actual["sources"].keys():
@@ -125,4 +131,26 @@ def validate_inventory(expected: bytes, observed: bytes) -> Report:
         total += size
         if total > MAX_TOTAL:
             raise InventoryError("Gesamtgröße überschritten.")
-    return Report(len(sources), files, total)
+    return Report(len(sources), files, total), actual["sources"]
+
+
+def validate_contents(
+    expected: bytes, observed: bytes, contents: dict[str, dict[str, bytes]]
+) -> Report:
+    """Vergleicht künstliche Nutzdaten je Quelle mit dem Manifest ohne Herkunftsprüfung."""
+    report, sources = _validated_inventory(expected, observed)
+    _fields(contents, set(sources))
+    for source, package in sources.items():
+        files = package["manifest"]["files"]
+        payloads = _fields(contents[source], set(files))
+        for name, info in files.items():
+            data = payloads[name]
+            if (
+                type(data) is not bytes
+                or len(data) != info["bytes"]
+                or hashlib.sha256(data).hexdigest() != info["sha256"]
+            ):
+                raise InventoryError(
+                    "Nutzdaten stimmen nicht mit dem Manifest überein."
+                )
+    return report
