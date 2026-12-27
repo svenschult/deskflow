@@ -1,6 +1,6 @@
 # Datenschutzmatrix für DeskFlow
 
-Stand P0.3e auf Basis von `1ab61bf`. Die Matrix beschreibt die im Quellcode erkennbaren Verarbeitungen. Sie ist eine Arbeitsgrundlage für Betreiber und Datenschutzverantwortliche. Datenbestände und produktive Zugriffsrechte wurden nicht eingesehen.
+Stand P0.3f auf Basis von `6a25c3a`. Die Matrix beschreibt die im Quellcode erkennbaren Verarbeitungen. Sie ist eine Arbeitsgrundlage für Betreiber und Datenschutzverantwortliche. Datenbestände und produktive Zugriffsrechte wurden nicht eingesehen.
 
 ## Entscheidungen je Datenklasse
 
@@ -47,7 +47,11 @@ Quellen sind die [erste Migration](../server_migrations/versions/0001_accounts.p
 
 ## Nächste Prüfungen mit synthetischen Daten
 
-Die folgenden Abnahmen stehen aus. Nur temporäre Datenbanken, simulierte Windows-Speicher, isolierte Testclients und fiktive Personen A und B verwenden. Je Lauf Version, Fallnummer, erwartete und tatsächliche Trefferzahlen, Abweichungen und Prüfverantwortliche festhalten. Keine Nutzdaten oder Geheimnisse in den Nachweis kopieren.
+**T2 teilweise geprüft (P0.3f).** [test_planner_privacy](../tests/test_deskflow.py) verwendet zwei fiktive Personen als Titelbestandteile im selben lokalen Planer. Nach Titelkorrektur, Erledigen der Aufgabe und Abbruch beider Löschdialoge zeigte ein neuer DeskFlow-Prozess die korrigierten Einträge von A einschließlich Erledigungsstatus. Nach bestätigter Löschung fehlten beide beim nächsten Start. Aufgabe und Termin von B blieben jeweils mit allen Modellfeldern unverändert.
+
+Der Test belegt die logische Löschung im lokalen Planer. Er prüft weder eine Trennung von Benutzerkonten noch die physische Entfernung von Dateiresten. Vollständige Auskunft, Kontolöschung, Bearbeitung und Löschung von Nachrichten und Tickets sowie der Abgleich nach Rücksicherung bleiben offen. Der Betreiber muss Rechtsgrundlagen, Fristen und Ausnahmen entscheiden.
+
+Die vollständigen Abnahmen stehen aus. Nur temporäre Datenbanken, simulierte Windows-Speicher, isolierte Testclients und fiktive Personen A und B verwenden. Je Lauf Version, Fallnummer, erwartete und tatsächliche Trefferzahlen, Abweichungen und Prüfverantwortliche festhalten. Keine Nutzdaten oder Geheimnisse in den Nachweis kopieren.
 
 1. **T1 – Auskunft.** A als Akteur und Ziel in getrennten Audit-Ereignissen anlegen, eines außerhalb der jüngsten 100. A auch nur im Nachrichtentext einer Testmail und in einem Aufgabentitel erwähnen. B mit ähnlichem Namen als Gegenprobe verwenden. Die Soll-Liste muss alle A-Bezüge abdecken, fremde Inhalte und Geheimnisse müssen ausgeschlossen sein. Nicht erreichbare Quellen als Lücke ausweisen.
 2. **T2 – Berichtigung und Löschung.** Ausgangsstand simulieren, Profil und Termin von A korrigieren, Aufgabe zunächst abschließen und anschließend im lokalen Testplaner löschen. Nach Neustart müssen Korrekturen gelten und B unverändert bleiben. Beim geplanten Entfernen einer Mail den Ticketverweis, beim Ticket die abhängigen Notizen prüfen. Einen älteren Stand getrennt einspielen und erst nach erneutem Abgleich freigeben. Fehlende Löschwege als offene Abnahme dokumentieren.

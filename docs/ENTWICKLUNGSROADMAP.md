@@ -72,6 +72,8 @@ Audit-Einträge enthalten ID, Zeitpunkt, Ereignis und gegebenenfalls handelnde u
 
 **P0.3e – Lokale Ticketübersicht.** Die Übersicht lädt Nummer, Titel und Status. Der Test mit einem verknüpften Ticket prüft Suche, Zähler und die unveränderten Verweise in SQLite. Ticketinhalte und Aufbewahrung bleiben separat zu bewerten.
 
+**P0.3f – Teilnachweis T2.** Im lokalen Planer wurden Titelkorrektur, Erledigen, Abbruch und Bestätigung der Löschung mit zwei fiktiven Personen geprüft. Ein neuer Prozess las nach Abbruch und nach Löschung jeweils die erwarteten Datensätze. Die [Datenschutzmatrix](DATENSCHUTZMATRIX.md) beschreibt die verbleibenden Prüfungen.
+
 
 
 
@@ -117,6 +119,7 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 | P0.3c | Art. 5, 25, 30 und 32 DSGVO sowie CON.2, ORP.4, OPS.1.1.5 und CON.3 | Fachverantwortliche und Betrieb prüfen Datenklassen, Auskunft, Korrektur, Löschung und Wiederanlauf. | Matrix erstellt, Entscheidungen und Gesamtprüfungen T1 bis T4 offen. |
 | P0.3d | Art. 5 und 25 DSGVO | [Desktoptests](../tests/test_deskflow.py) prüfen mit `test_overview_columns` die Spaltenzugriffe und mit `test_overview_reads_local_metrics` den GUI-Snapshot. | Lokal mit SQLite und Qt offscreen geprüft. |
 | P0.3e | Art. 5 und 25 DSGVO | `test_overview_columns` prüft die Ticketspalten, `test_overview_reads_local_metrics` den Datenstand des Hauptfensters und die gespeicherten Verweise. | Mit synthetischen Daten und Qt offscreen geprüft. |
+| P0.3f | Art. 5, 16 und 17 DSGVO | `test_planner_privacy` vergleicht Aufgaben und Termine vor und nach zwei Neustarts. | Teilnachweis mit temporärem SQLite und Qt offscreen. Rücksicherung offen. |
 | P0.3 | Art. 5, 6, 12 bis 22, 30, 35 DSGVO und CON.2 | Fachverantwortliche und Datenschutz prüfen Verarbeitungsverzeichnis, Fristen, Betroffenenanfragen und Risikobewertung. | Offen |
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
 | P2 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung weist je Integration Einwilligungs- beziehungsweise Berechtigungsstatus, Entkopplung und Datenminimierung nach. | Geplant |

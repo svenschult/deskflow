@@ -1,8 +1,10 @@
+import json
 import os
 import sqlite3
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
+from dataclasses import asdict, replace
 from datetime import date, datetime
 from pathlib import Path
 from time import monotonic
@@ -15,7 +17,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from deskflow.components import LoadingBar
 from deskflow.database import Database
-from deskflow.models import ApplicationSetting, Task
+from deskflow.models import ApplicationSetting, Appointment, Task
 from deskflow.motion import SLOW
 from deskflow.theme import DARK, LIGHT, Size
 from deskflow.window import NAVIGATION, MainWindow
@@ -77,8 +79,12 @@ assert seen==["lokal","server","lokal"],seen
     assert result.returncode == 0, result.stderr
 
 
-def test_application_starts(tmp_path: Path) -> None:
+def check_start(
+    tmp_path: Path, tasks: list[Task], appointments: list[Appointment]
+) -> None:
     script = """
+import json
+from dataclasses import asdict
 from runpy import run_module
 from pathlib import Path
 import sys
@@ -107,7 +113,8 @@ def show(window):
             QTimer.singleShot(10, wait_for_database)
         else:
             assert window.snapshot is not None
-            assert [task.title for task in window.snapshot.tasks] == sys.argv[2:]
+            print(json.dumps([asdict(row) for row in window.snapshot.tasks], default=str))
+            print(json.dumps([asdict(row) for row in window.snapshot.appointments], default=str))
             QApplication.instance().quit()
     QTimer.singleShot(0, wait_for_database)
 
@@ -115,22 +122,29 @@ MainWindow.show = show
 run_module("deskflow", run_name="__main__")
 """
 
-    def start(*expected_tasks: str) -> None:
-        result = subprocess.run(
-            [sys.executable, "-c", script, str(tmp_path), *expected_tasks],
-            check=False,
-            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-        assert result.returncode == 0, result.stderr
+    expected = [
+        json.dumps([asdict(row) for row in rows], default=str)
+        for rows in (tasks, appointments)
+    ]
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(tmp_path)],
+        check=False,
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == expected
 
-    start()
+
+def test_application_starts(tmp_path: Path) -> None:
+    check_start(tmp_path, [], [])
     path = tmp_path / "deskflow.sqlite3"
     assert path.is_file()
-    Database(path).save_task(Task(title="Prüfung nach Neustart"))
-    start("Prüfung nach Neustart")
+    task = Task(title="Prüfung nach Neustart")
+    Database(path).save_task(task)
+    check_start(tmp_path, [replace(task, id=1)], [])
 
 
 @pytest.fixture(scope="module")
@@ -535,6 +549,82 @@ def test_local_planner_workflows(
             assert page.list.count() == 0
     finally:
         restored.close()
+
+
+def test_planner_privacy(
+    application: QApplication, settings: QSettings, database: Database
+) -> None:
+    database.initialize()
+    for person in ("A", "B"):
+        database.save_task(
+            Task(title=f"Person {person} Aufgabe", due_on=date(2026, 12, 15))
+        )
+        database.save_appointment(
+            Appointment(
+                title=f"Person {person} Termin",
+                starts_at=datetime(2026, 12, 15, 10),
+                ends_at=datetime(2026, 12, 15, 11),
+            )
+        )
+    initial = database.snapshot()
+    task, other_task = initial.tasks
+    meeting, other_meeting = initial.appointments
+    corrected_task = replace(task, title="Person A Aufgabe korrigiert")
+    corrected_meeting = replace(meeting, title="Person A Termin korrigiert")
+    completed = replace(corrected_task, completed=True)
+
+    for action in ("Abbrechen", "Löschen"):
+        window = MainWindow(settings=settings, database=Database(database.path))
+        window.show()
+        try:
+            assert wait_for(lambda window=window: not window.database_busy, 3000)
+            for name, corrected in (
+                ("Aufgaben", corrected_task),
+                ("Kalender", corrected_meeting),
+            ):
+                window.open_page(name)
+                page = window.planners[name]
+                matches = page.list.findItems("Person A ", Qt.MatchFlag.MatchStartsWith)
+                assert len(matches) == 1
+                page.list.setCurrentItem(matches[0])
+                assert page.list.currentItem().text().startswith("Person A ")
+                if action == "Abbrechen":
+                    page.edit.click()
+                    window._dialog.title.setText(corrected.title)
+                    window._dialog.submit.click()
+                    assert wait_for(lambda window=window: window._dialog is None, 3000)
+                    if name == "Aufgaben":
+                        assert database.snapshot().tasks == (corrected_task, other_task)
+                        page.complete.click()
+                        assert wait_for(
+                            lambda window=window: not window.database_busy, 3000
+                        )
+                page.delete.click()
+                dialog = window._dialog
+                assert any(
+                    corrected.title in label.text()
+                    for label in dialog.findChildren(QLabel)
+                )
+                buttons = {b.text(): b for b in dialog.findChildren(QPushButton)}
+                assert buttons["Abbrechen"].isDefault()
+                buttons[action].click()
+                assert wait_for(
+                    lambda window=window: (
+                        window._dialog is None and not window.database_busy
+                    ),
+                    3000,
+                )
+        finally:
+            window.close()
+        tasks = [other_task]
+        meetings = [other_meeting]
+        if action == "Abbrechen":
+            tasks.append(completed)
+            meetings.insert(0, corrected_meeting)
+        saved = database.snapshot()
+        assert list(saved.tasks) == tasks
+        assert list(saved.appointments) == meetings
+        check_start(database.path.parent, tasks, meetings)
 
 
 def test_database_startup_error_can_be_retried(

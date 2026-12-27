@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Ein Desktoptest prüft korrigierte Titel, den Erledigungsstatus und die Folgen abgebrochener und bestätigter Löschungen nach dem Neustart (P0.3f).
 - Die lokale Ticketübersicht lädt nur Nummer, Titel und Status. Verknüpfungen zu Kunden, Kontakten und E-Mails bleiben gespeichert (P0.3e).
 - Die lokale E-Mail-Übersicht lädt keine Nachrichtentexte oder externen Kennungen mehr. Gespeicherte Inhalte bleiben unverändert (P0.3d).
 - Die Datenschutzmatrix trennt nutzbare Funktionen von vorbereiteten Tabellen und benennt offene Entscheidungen zu Auskunft, Löschung und Wiederherstellung (P0.3c).

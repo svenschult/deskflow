@@ -177,3 +177,7 @@ Ein markierter Nachrichtentext war im Datenstand des Hauptfensters vorhanden, ob
 ## P0.3e – Ticketverweise in der Übersicht
 
 Erst ein Ticket mit gesetzten Verweisen zeigte im Hauptfenster, dass alle drei Fremdschlüssel im Speicher ankamen. Bei einem unverknüpften Ticket wären die Felder ohnehin leer gewesen. Der Test kontrolliert deshalb nach dem Öffnen des Fensters auch, dass die ursprünglichen Verweise in SQLite erhalten sind.
+
+## P0.3f – Erledigte Aufgaben wechseln die Position
+
+Die offene Aufgabe von B steht nach dem Erledigen der Aufgabe von A an erster Stelle. Der Test wählt deshalb anhand des fiktiven Namens und prüft vor der Bestätigung den Titel im Löschdialog. Nach dem Neustart vergleicht er auch die unveränderten Einträge von B.
