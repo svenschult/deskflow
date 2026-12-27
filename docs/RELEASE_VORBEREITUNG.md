@@ -1,0 +1,48 @@
+# DeskFlow – Entwurf für eine Testfreigabe
+
+**Entscheidungsvorschlag:** Nur einen isolierten Test mit fiktiven Daten vorbereiten. Die Betriebsfreigabe bleibt offen. Versionsvergabe, Veröffentlichung und Übernahme in den Hauptzweig benötigen jeweils eine eigene Freigabe.
+
+## Vergleichsstände
+
+- **Kandidatenbasis:** [`feat/terminfilter` bei `251311a011052783dd3a33889a479550d44a3de2`](https://github.com/svenschult/deskflow/commit/251311a011052783dd3a33889a479550d44a3de2). Der GitHub-Zweig zeigte beim Abgleich auf diesen Commit. Für Wiederholungen die feste Kennung verwenden.
+- **Letzte reguläre Veröffentlichung:** [v0.2.0](https://github.com/svenschult/deskflow/releases/tag/v0.2.0) bei `e96e73e`. Bereits die danach veröffentlichte [Vorabversion v0.3.0](https://github.com/svenschult/deskflow/releases/tag/v0.3.0) brachte die getrennte Serveranmeldung, Rollenverwaltung, das geschützte Backend, das Glasdesign und die korrigierte Rückkehr zum Arbeitsbereich.
+- **Ursprüngliches Audit:** Der Tag `v0.3.0` verweist auf denselben Quellstand wie die [ursprüngliche Prüfung](ENTWICKLUNGSROADMAP.md) mit 63 Tests, Commit `7b38912175bf783d3daea79e00afd81f0fe4c5ac`. Der Kandidat folgt 23 Commits später. Die historischen Laborberichte gelten für den jeweils damaligen Stand.
+
+## Neu seit der Vorabversion
+
+- Lokale Aufgaben lassen sich nach Status und Fälligkeit filtern, Termine nach Kalendertag. Die Auswahl folgt der sichtbaren ID. Zu lange Titel bleiben zur Korrektur erhalten. Mail- und Ticketübersichten laden weniger Daten.
+- Speicherfehler und Sitzungsverlust sperren geschützte Ansichten. Unklare Schreibausgänge bleiben sichtbar. Beim freiwilligen Verlassen oder Rollenwechsel schützt eine Rückfrage geänderte Einstellungen beziehungsweise Rechte. Sicherheitsereignisse sperren sofort. Einzelheiten stehen unter [DF-004 bis DF-009](../KNOWN_ISSUES.md).
+- Die API begrenzt Fehlerdetails vor Antwortbeginn. Das Übertragungspaket ersetzt sein Ziel erst nach Inhaltsprüfung. Der [Sicherungsprototyp](SICHERUNGSKONZEPT.md) vergleicht synthetische Inventare und Nutzdaten im Speicher. Verschlüsselte Komplettsicherung und Wiederherstellung fehlen weiterhin.
+
+## Installation und Prüfstand
+
+Für einen künftigen Quelltest in einem leeren Windows-Testprofil den Kandidaten separat auschecken. Im Projektordner mit PowerShell und Python 3.13 ausführen. Nur auf dem Testsystem freigegebene Paketquellen verwenden.
+
+```powershell
+git rev-parse HEAD
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m deskflow
+```
+
+Vor der Installation bei abweichendem Commit abbrechen. Der Einzelplatz benötigt keinen Server. Für die vollständige Testsuite in einer eigenen Testumgebung die Gruppen `.[server,dev]` mitinstallieren. [Installation](INSTALLATION.md) und [Testanleitung](TESTING.md) erläutern Modulpfad, Migrationen und Testprofil.
+
+**Erfüllt für den Quellstand:** 246 synthetische Tests bestanden im Linux-Cloud-Lauf und bei der unabhängigen Wiederholung. Qt lief ohne sichtbares Fenster, SQLite temporär, die Server- und Transporttests isoliert. Ruff und die Formatprüfung bestanden. Starlette warnt vor der auslaufenden HTTPX-Integration des TestClient. Vor einem Wechsel die Kompatibilität separat prüfen. Der erste Lauf ohne installierte Projektmetadaten und die Korrektur sind in der [LearningJourney](../LEARNINGJOURNEY.md) dokumentiert. Für diesen Entwurf wurde die Suite nicht erneut ausgeführt.
+
+## Abnahme nach der Roadmap
+
+| Bereich | Stand und Beleg | Noch erforderliche Prüfung im getrennten Labor |
+| --- | --- | --- |
+| P0.1 Sitzungen | **Teilweise.** [Clienttests](../tests/test_remote.py) prüfen Speicherfehler, Zeitüberschreitung, verspätete Antworten und Entwurfsverlust mit Attrappen. | Im echten Windows-Anmeldespeicher mit Testkonto Schreiben, Lesen, Löschen und Neustart nach Störung prüfen. Beide Fenster müssen sperren. Alte Rechte dürfen nicht zurückkehren. Bestätigten Widerruf serverseitig nachweisen, offenen Widerruf und Bereinigungsreste sichtbar melden. Protokolle auf Testmarker prüfen. |
+| P0.2 Komplettsicherung | **Offen.** Die [Inventartests](../tests/test_backup_inventory.py) prüfen Namen, Größen und SHA-256. Herkunft, Verschlüsselung und Wiederanlauf sind ungeprüft. | Werkzeug, Schlüsselverwaltung, Aufbewahrung und Zeitziele freigeben. Alle verwalteten Testdaten verschlüsselt sichern, Manifest unabhängig authentifizieren und auf leerem zweiten Ziel wiederherstellen. Nach Neustart Mengen, Beziehungen, Rollen, Aufgaben, Termine und Prüfsummen vergleichen. Sitzungen und Backend-Freigaben bleiben ungültig. Falscher Schlüssel, Manipulation, fehlende Datei, Pfadübergriff und Platzmangel müssen ohne Überschreiben abbrechen. Klartextreste, Dauer und Datenverlust prüfen. Keine automatische Cloud-Übertragung. |
+| P0.3 Datenschutz und Rechte | **Teilweise.** [API-Tests](../tests/test_server.py) und [Planertests](../tests/test_deskflow.py) belegen Verwaltungsrechte, Fehlerausgaben und lokale Korrektur und Löschung. | Mit zwei Teams, Mehrfachrollen, Kontosperre und Mitgliedschaftsentzug alle verfügbaren Zugriffe prüfen. Künftige Fachobjekte einschließlich Suche, Export und Zähler vor Aktivierung getrennt abnehmen. Nach [Datenschutzmatrix](DATENSCHUTZMATRIX.md) Auskunft, Berichtigung und Löschung über alle Speicherorte einschließlich Rücksicherung prüfen. Betreiber legt Rechtsgrundlagen, Fristen und Protokollzugriffe fest. |
+| P0.4 Installation und Betrieb | **Teilweise.** Start aus fremdem Ordner, simulierte Transportfehler und [Archivtests](../tests/test_package.py) sind belegt. | Sauberes Windows-System mit nativem Profil, GUI-Starter, Filtern, Neustart und Update prüfen. PostgreSQL frisch einrichten und Migration von 0001 auf 0002 mit Referenzdaten, Rollback bei Fehler und konkurrierende Rechteänderungen testen. Echten TLS-Verbindungsaufbau, Zertifikatswechsel und Ablehnung fremder, abgelaufener oder zum Host unpassender Zertifikate nachweisen. Rückweg üben und unabhängige Sicherheitsprüfung abschließen. Kritische Befunde vor Freigabe beheben. |
+
+## Paketidentität und Rückweg
+
+1. **Version entscheiden.** GitHub führt die Tags `v0.2.0` und `v0.3.0`. `v0.4.0-rc.1` ist ein Vorschlag, die entsprechende Python-Version wäre `0.4.0rc1`. [pyproject.toml](../pyproject.toml) enthält weiterhin `0.3.0`. [Der Desktop](../src/deskflow/app.py) liest installierte Metadaten. Ein alter Checkout kann dieselbe Version melden. Nach einer Versionsänderung den neuen Commit gesondert prüfen.
+2. **Paket eindeutig zuordnen.** Der frühere Linux-Vergleich von 40 Dateien im Wheel bezog sich auf `5eedf78`. Für den freigegebenen Paketstand aus sauberem Quellbaum neu bauen. Commit, Werkzeugstände, aufgelöste Abhängigkeiten und SHA-256 festhalten. Module, Bilder, Symbol und Einstiegspunkte mit dem Quellstand vergleichen. Das Wheel in einer frischen Umgebung außerhalb des Quellbaums starten. Beim [Serverpaket](DEPLOYMENT.md) Archiv, Abbild und laufende Version getrennt vergleichen. Eine erfolgreiche Statusantwort verdeckte früher einen veralteten Container.
+3. **Rückweg vor dem Update erproben.** Vorversion samt Abhängigkeiten, Konfiguration und passendem Schema getrennt aufbewahren. Ohne geprüfte Wiederherstellung keine bestehenden Daten übernehmen. Bei Abweichungen Schreibzugriffe stoppen, fehlerhaften Stand isolieren und die Vorversion mit dem zugehörigen Testbestand auf leerem Ziel starten. Keine ältere Anwendung auf ein neueres Schema ansetzen. Datenvergleich, Neuanmeldung und gesperrte Altsitzungen protokollieren. Bei ungeklärtem Datenverlust bleibt die Freigabe gesperrt.
+
+Für jede offene Prüfung Commit, Paketprüfsumme, Umgebung, Prüfer, Ergebnis und Restbefunde festhalten. Die [Roadmap](ENTWICKLUNGSROADMAP.md) bleibt maßgeblich. DSGVO und BSI IT-Grundschutz dienen als Orientierung. Eine Rechtskonformität oder Zertifizierung wird damit nicht bestätigt.
