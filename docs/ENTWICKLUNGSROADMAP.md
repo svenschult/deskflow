@@ -37,6 +37,8 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 ### P0.2 Verschlüsselte Komplettsicherung und Wiederanlauf
 
+**P0.2a liegt als [technisches Konzept](SICHERUNGSKONZEPT.md) vor.** Werkzeugwahl, Aufbewahrung und Zeitvorgaben sind Vorschläge. Als Nächstes prüft P0.2b das Inventar und das Manifest mit synthetischen Daten. Die verschlüsselte Sicherung und der unabhängige Wiederanlauf sind noch nicht umgesetzt oder abgenommen.
+
 `deployment/backup.sh:5–11` erstellt einen PostgreSQL-Dump mit restriktiven Dateirechten und prüft dessen Inhaltsverzeichnis. Eine Verschlüsselung ist im Skript nicht vorgesehen. `deployment/restore.sh:7–14` erzeugt eine getrennte Datenbank im selben Dienst und zählt ausgewählte Datensätze. Beide Schritte lassen den Verlust des gesamten Systems und die Wiederherstellung lokaler Daten offen.
 
 1. Betrieb und Fachverantwortliche erfassen pro Speicherort Eigentümer, Schutzbedarf, Sicherungsintervall, Aufbewahrung, zulässigen Datenverlust und maximale Ausfallzeit. Jede neue Datenart erweitert vor ihrer Freigabe dieses Verzeichnis.

@@ -70,6 +70,7 @@ Die [Installationsanleitung](docs/INSTALLATION.md) beschreibt PostgreSQL, Migrat
 - [Benutzerhandbuch](docs/USER_MANUAL.md)
 - [Architektur und API](docs/ARCHITECTURE.md)
 - [Sicherheitskonzept](docs/SECURITY.md)
+- [Verschlüsselte Komplettsicherung und Wiederherstellung](docs/SICHERUNGSKONZEPT.md) (Konzept, noch nicht umgesetzt)
 - [Änderungsprotokoll](CHANGELOG.md)
 - [Technische Erkenntnisse](LEARNINGJOURNEY.md)
 - [Bekannte Fehler und Einschränkungen](KNOWN_ISSUES.md)
