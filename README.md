@@ -65,6 +65,8 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m deskflow
 ```
 
+Bei mehreren Worktrees kann dieselbe Versionsnummer zu unterschiedlichen Quellständen gehören. Vor dem Start [Paketpfad und Interpreter prüfen](docs/INSTALLATION.md#paket-und-startverzeichnis-prüfen).
+
 Die [Installationsanleitung](docs/INSTALLATION.md) beschreibt PostgreSQL, Migrationen, die erste Anmeldung und den Serverstart.
 
 ## Dokumentation

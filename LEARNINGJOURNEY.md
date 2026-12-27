@@ -181,3 +181,7 @@ Erst ein Ticket mit gesetzten Verweisen zeigte im Hauptfenster, dass alle drei F
 ## P0.3f – Erledigte Aufgaben wechseln die Position
 
 Die offene Aufgabe von B steht nach dem Erledigen der Aufgabe von A an erster Stelle. Der Test wählt deshalb anhand des fiktiven Namens und prüft vor der Bestätigung den Titel im Löschdialog. Nach dem Neustart vergleicht er auch die unveränderten Einträge von B.
+
+## P0.4a – Gleiche Version, anderer Quellpfad
+
+Die vorhandene Umgebung fand auch aus einem fremden Ordner den ursprünglichen Checkout. Beide Quellstände tragen die Version 0.3.0. Der Test vergleicht deshalb zusätzlich den geladenen Modulpfad. Früher übergab er dem Hauptfenster eine fertige Testdatenbank. Jetzt gibt er nur das temporäre Qt-Datenverzeichnis vor und prüft den von DeskFlow gewählten Dateipfad.

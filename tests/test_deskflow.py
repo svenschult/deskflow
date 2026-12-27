@@ -84,28 +84,43 @@ def check_start(
 ) -> None:
     script = """
 import json
+import tomllib
 from dataclasses import asdict
 from runpy import run_module
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtCore import QSettings, QStandardPaths, QTimer
 from PySide6.QtWidgets import QApplication
 
-from deskflow.database import Database
-from deskflow.window import MainWindow
+import deskflow
 
+profile = Path(sys.argv[1])
+root = Path(sys.argv[2])
+assert Path(deskflow.__file__).resolve() == root / "src" / "deskflow" / "__init__.py"
+version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
 QSettings.setDefaultFormat(QSettings.Format.IniFormat)
-QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, sys.argv[1])
-original_init = MainWindow.__init__
-original_show = MainWindow.show
+for scope in (QSettings.Scope.UserScope, QSettings.Scope.SystemScope):
+    QSettings.setPath(QSettings.Format.IniFormat, scope, str(profile / scope.name))
 
-def initialize(window,settings):
-    original_init(window,settings=settings, database=Database(Path(sys.argv[1]) / "deskflow.sqlite3"))
+from deskflow import window as desktop
 
-MainWindow.__init__ = initialize
+class TestPaths:
+    StandardLocation = QStandardPaths.StandardLocation
+
+    @staticmethod
+    def writableLocation(location):
+        assert location == QStandardPaths.StandardLocation.AppLocalDataLocation
+        return str(profile)
+
+desktop.QStandardPaths = TestPaths
+original_show = desktop.MainWindow.show
 
 def show(window):
+    assert window.database.path == profile / "deskflow.sqlite3"
+    assert Path(window.settings.fileName()).is_relative_to(profile / "UserScope")
+    assert QApplication.applicationVersion() == version
+    assert not QApplication.windowIcon().pixmap(32, 32).isNull()
     original_show(window)
     assert window.isVisible()
     def wait_for_database():
@@ -118,7 +133,7 @@ def show(window):
             QApplication.instance().quit()
     QTimer.singleShot(0, wait_for_database)
 
-MainWindow.show = show
+desktop.MainWindow.show = show
 run_module("deskflow", run_name="__main__")
 """
 
@@ -126,16 +141,25 @@ run_module("deskflow", run_name="__main__")
         json.dumps([asdict(row) for row in rows], default=str)
         for rows in (tasks, appointments)
     ]
+    root = Path(__file__).resolve().parents[1]
+    cwd = tmp_path / "Fremdes Arbeitsverzeichnis"
+    cwd.mkdir(exist_ok=True)
     result = subprocess.run(
-        [sys.executable, "-c", script, str(tmp_path)],
+        [sys.executable, "-B", "-P", "-c", script, str(tmp_path), str(root)],
+        cwd=cwd,
         check=False,
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+        env={
+            **os.environ,
+            "PYTHONPATH": str(root / "src"),
+            "QT_QPA_PLATFORM": "offscreen",
+        },
         capture_output=True,
         text=True,
         timeout=15,
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == expected
+    assert not (cwd / "deskflow.sqlite3").exists()
 
 
 def test_application_starts(tmp_path: Path) -> None:

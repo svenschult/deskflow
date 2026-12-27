@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Der Starttest prüft aus einem fremden Arbeitsverzeichnis, welchen Quellstand und welchen lokalen Datenpfad DeskFlow verwendet (P0.4a).
 - Ein Desktoptest prüft korrigierte Titel, den Erledigungsstatus und die Folgen abgebrochener und bestätigter Löschungen nach dem Neustart (P0.3f).
 - Die lokale Ticketübersicht lädt nur Nummer, Titel und Status. Verknüpfungen zu Kunden, Kontakten und E-Mails bleiben gespeichert (P0.3e).
 - Die lokale E-Mail-Übersicht lädt keine Nachrichtentexte oder externen Kennungen mehr. Gespeicherte Inhalte bleiben unverändert (P0.3d).

@@ -83,6 +83,8 @@ Vor P1 für jede Datenklasse Zweck, Rechtsgrundlage, Empfänger, Speicherort, Fr
 
 ### P0.4 Installation und Betrieb reproduzierbar prüfen
 
+**P0.4a teilweise geprüft.** Der [Starttest](INSTALLATION.md#entwicklungsprüfung-p04a) prüft den Worktree aus einem fremden Ordner mit isoliertem Profil, einschließlich Modulpfad, Anwendungsversion, Symbol und erneutem Laden der Testdaten. Die vorhandene editierbare Umgebung verweist ohne gesetzten Quellpfad auf den ursprünglichen Checkout.
+
 Nach P0.1 bis P0.3 auf frischem Windows-Testsystem gemäß [Installation](INSTALLATION.md) Desktopstart, Update, Rückkehr zur vorherigen Version und erneuten Start mit erhaltenen Testdaten prüfen. Abhängigkeiten und Paketstand nachvollziehbar festhalten. Im getrennten Labor PostgreSQL-Migrationen, gleichzeitige Änderungen, TLS-Erneuerung, Firewall, minimale Dienstrechte und Neustart prüfen. Die installierte Version mit dem freigegebenen Paket vergleichen, da laut Fehlerliste bereits ein alter Paketstand trotz erfolgreicher Statusantwort ausgeliefert wurde.
 
 **Abnahme** mit dokumentiertem Neuaufbau, abgelehntem ungültigem Zertifikat, geprüftem Rückweg und unabhängiger Sicherheitsprüfung. Kritische Befunde vor Freigabe schließen. Testtransport wegen der Starlette-Warnung separat auf Kompatibilität prüfen.
