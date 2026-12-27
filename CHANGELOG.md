@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Beim Wechsel zwischen Rollen fragt DeskFlow vor dem Verwerfen geänderter Berechtigungen nach. Abbrechen erhält die bisherige Auswahl und den Entwurf (DF-009).
 - Ein isolierter Prototyp vergleicht synthetische Quellenlisten und Sicherungsmanifeste. Er erkennt fehlende Bestandteile, doppelte Einträge und unzulässige Größen oder Namen.
 - Vor dem Verlassen des Backends lassen sich ungespeicherte Rollen- und Serveränderungen prüfen und verwerfen. Eine Sicherheitssperre schließt auch die offene Rückfrage (DF-008).
 

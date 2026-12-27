@@ -88,7 +88,7 @@ Die [Entwicklungsroadmap](docs/ENTWICKLUNGSROADMAP.md) ordnet die nächsten Schr
 
 Fehlt das Sitzungstoken später bei einer geschützten Anfrage oder lässt es sich nicht lesen, sperrt DeskFlow den Arbeitsbereich und die Verwaltung. Ohne Token kann der Client den Serverwiderruf nicht anfordern.
 
-Bei geänderten Rollenrechten oder Servereinstellungen fragt DeskFlow vor dem freiwilligen Verlassen des Backends nach. „Abbrechen“ erhält den Entwurf. „Sperren“, Abmelden, Zeitablauf und erkannter Zugriffsverlust schließen die Verwaltung sofort. Ungespeicherte Änderungen gehen dabei verloren.
+Bei geänderten Rollenrechten oder Servereinstellungen fragt DeskFlow vor dem freiwilligen Verlassen des Backends nach. Auch beim direkten Rollenwechsel bleibt die bisherige Rolle bis zur Entscheidung ausgewählt. „Abbrechen“ erhält den Entwurf. „Verwerfen“ zeigt die Rechte der gewählten Zielrolle ohne Speicherung an. „Sperren“, Abmelden, Zeitablauf und erkannter Zugriffsverlust schließen die Verwaltung sofort. Ungespeicherte Änderungen gehen dabei verloren.
 
 Bei einer Zeitüberschreitung lässt sich die Verbindung über „Verbindung testen“ erneut prüfen. Auch bei einem Serverfehler oder einer unlesbaren Antwort kann das Ergebnis einer Änderung offenbleiben. Erscheint nach einer Änderung „Ausgang unklar“, kann der Server die Änderung bereits übernommen haben. Nach der erneuten Anmeldung oder Backend-Freigabe zuerst den aktuellen Stand prüfen. DeskFlow wiederholt die Änderung nicht automatisch.
 

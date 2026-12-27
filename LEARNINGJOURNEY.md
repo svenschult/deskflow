@@ -151,3 +151,9 @@ Die GUI-Tests prüfen Abbrechen und Verwerfen, die Rückkehr zum Arbeitsbereich,
 Ein vollständiges Manifest für einen einzelnen Arbeitsplatz verrät nicht, ob ein zweiter Arbeitsplatz fehlt. Der Prototyp vergleicht deshalb die gemeldeten Quellen mit einer getrennten Soll-Liste. Der Test entfernt nacheinander jede Quelle und prüft auch die umgekehrte Abweichung. Das Manifest muss zur betreffenden Quelle und zum vorgesehenen Lauf gehören.
 
 Doppelte JSON-Schlüssel können beim Aufbau eines Wörterbuchs verloren gehen. Der Prüfer vergleicht daher bereits beim Einlesen die Anzahl der Schlüssel-Wert-Paare mit der Zahl der eindeutigen Schlüssel. Die Tests decken auch unterschiedlich geschriebene JSON-Escapes für denselben Schlüssel ab. Ob die angegebenen Prüfsummen zu den Nutzdaten passen, bleibt einer späteren Prüfung vorbehalten.
+
+## Rechteentwurf beim Rollenwechsel
+
+Der Wechsel per Pfeiltaste löste direkt den Neuaufbau der Berechtigungsliste aus. Damit verschwand die bisherige Auswahl, bevor das Backend den Entwurf prüfen konnte. Nun bleibt die angezeigte Rolle während der Rückfrage maßgeblich. Beim Zurückstellen des Auswahlfeldes sind dessen Signale kurz blockiert, damit keine zweite Rückfrage entsteht.
+
+Ein Test ändert die Rechte der Rolle Mitarbeiter und wählt Teamleiter. Nach Abbrechen und ausdrücklich bestätigtem Speichern kontrolliert die HTTP-Attrappe Zielrolle und übertragene Rechte. Beim Verwerfen erscheinen ausschließlich die Rechte der Zielrolle. Weitere Fälle prüfen, dass Sperren, Zeitablauf, Abmelden und erkannter Zugriffsverlust die Rückfrage schließen. Der Wechsel arbeitet mit dem geladenen Rollenstand. Gleichzeitige Änderungen durch andere Administratoren waren nicht Teil der Prüfung.

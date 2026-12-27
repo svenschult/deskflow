@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -275,13 +275,39 @@ class RolePage(QWidget):
         body.addWidget(self.list, 1)
         self.save = button(self, "Berechtigungen speichern", self.submit, primary=True)
         body.addWidget(self.save)
-        self.role.currentTextChanged.connect(self.render)
+        self.role.currentTextChanged.connect(self.change_role)
         self.render()
-        self.list.itemChanged.connect(lambda: self.setProperty("unsaved", True))
+        self.list.itemChanged.connect(self.update_unsaved)
+
+    def change_role(self, target: str) -> None:
+        if not self.property("unsaved"):
+            self.render()
+            return
+        # Die Auswahl muss bis zur Entscheidung zum angezeigten Entwurf passen.
+        with QSignalBlocker(self.role):
+            self.role.setCurrentText(self.current_role)
+        self.host.confirm_discard(lambda: self.role.setCurrentText(target))
+
+    def update_unsaved(self) -> None:
+        saved = set(self.data["roles"][self.current_role] + self.data["base"])
+        items = (self.list.item(i) for i in range(self.list.count()))
+        self.setProperty(
+            "unsaved",
+            any(
+                (item.checkState() == Qt.CheckState.Checked)
+                != (item.data(Qt.ItemDataRole.UserRole) in saved)
+                for item in items
+            ),
+        )
 
     def render(self) -> None:
+        with QSignalBlocker(self.list):
+            self.fill_permissions()
+        self.setProperty("unsaved", False)
+
+    def fill_permissions(self) -> None:
         self.list.clear()
-        name = self.role.currentText()
+        self.current_role = name = self.role.currentText()
         self.save.setEnabled(name != ADMIN)
         for right in self.data["catalog"]:
             text = right.replace(".", "  /  ")
@@ -296,7 +322,6 @@ class RolePage(QWidget):
             )
             if name == ADMIN or right in self.data["base"] + self.data["system"]:
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
-        self.setProperty("unsaved", False)
 
     def submit(self) -> None:
         if not confirm(
@@ -312,7 +337,7 @@ class RolePage(QWidget):
         ]
         self.host.call(
             "PUT",
-            "roles/" + self.role.currentText(),
+            "roles/" + self.current_role,
             lambda _: self.host.roles(),
             {"permissions": rights},
         )

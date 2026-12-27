@@ -35,6 +35,8 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 **Abnahme** bei Ausfall des Speichers, Verbindungsabbruch und abgelaufener Sitzung. Die Oberfläche bleibt bedienbar, geschützte Ansichten schließen, keine Folgeanfrage verwendet alte Rechte. Bestätigter Widerruf führt serverseitig zur Ablehnung. Bei fehlender Bestätigung sieht der Nutzer einen eindeutigen Hinweis. Testprotokolle enthalten keine Token oder Nutzinhalte.
 
+**P0.1d ist mit simulierten Antworten geprüft.** Die Rückfrage schützt auch den direkten Wechsel zwischen Rollen (DF-009). Die Tests prüfen die Zuordnung einer späteren Speicherung zur ursprünglichen Rolle und das sofortige Sperren bei offener Rückfrage.
+
 ### P0.2 Verschlüsselte Komplettsicherung und Wiederanlauf
 
 **P0.2a liegt als [technisches Konzept](SICHERUNGSKONZEPT.md) vor.** Werkzeugwahl, Aufbewahrung und Zeitvorgaben sind Vorschläge. [P0.2b](SICHERUNGSKONZEPT.md#p02b-im-isolierten-versuch) prüft synthetische Soll-Listen und Manifestangaben im Arbeitsspeicher. Vor P0.2c sind Werkzeug und Integration freizugeben. Die verschlüsselte Sicherung und der unabhängige Wiederanlauf sind noch nicht umgesetzt oder abgenommen.

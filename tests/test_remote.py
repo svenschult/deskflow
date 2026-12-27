@@ -791,3 +791,141 @@ def test_no_write_hint_for_session_or_read(method, path):
     with pytest.raises(ClientError) as caught:
         client._send(method, path, {})
     assert caught.value.status == 503 and "Ausgang unklar" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "action", ["save", "discard", "lock", "timeout", "logout", "expired", "denied"]
+)
+def test_role_change(tmp_path, action, monkeypatch):
+    import json
+
+    from PySide6.QtWidgets import QMessageBox
+
+    from deskflow.backend import BackendWindow
+
+    app = QApplication.instance() or QApplication(
+        ["deskflow", "-platform", "offscreen"]
+    )
+    writes = []
+    rights = ["Einstellungen.Rollen verwalten"]
+    role_data = {
+        "roles": {STAFF: ["A"], "Teamleiter": ["B"], ADMIN: []},
+        "base": [],
+        "system": [],
+        "catalog": ["A", "B", "C"],
+    }
+
+    def handle(request):
+        path = request.url.path.split("/")[-1]
+        if request.method == "PUT":
+            writes.append((request.url.path, json.loads(request.content)))
+            return httpx.Response(200, json={})
+        if path == "login":
+            return httpx.Response(200, json={"token": secrets.token_urlsafe(32)})
+        if path == "setup":
+            return httpx.Response(
+                200, json={"approval": secrets.token_urlsafe(32), "permissions": rights}
+            )
+        if path == "roles":
+            return httpx.Response(200, json=role_data)
+        if path == "users":
+            return httpx.Response(403, json={})
+        if path == "me":
+            if action == "expired" and window.user:
+                return httpx.Response(401, json={})
+            return httpx.Response(
+                200,
+                json={
+                    "username": "demo",
+                    "display": "Demo",
+                    "permissions": rights,
+                    "roles": [ADMIN],
+                },
+            )
+        if path not in ("lock", "logout"):
+            writes.append(path)
+        return httpx.Response(200, json={})
+
+    client = Client(DEFAULT, Vault(), httpx.MockTransport(handle))
+    window = RemoteWindow(
+        QSettings(str(tmp_path / "roles.ini"), QSettings.IniFormat), client
+    )
+    window.show()
+    window.sign_in()
+    wait(window)
+    admin, grants = client.unlock("setup", {})
+    backend = window.backend = BackendWindow(window, admin, grants)
+    backend.show()
+    backend.roles()
+    wait(backend)
+    page = backend.page.widget()
+    assert isinstance(page, RolePage)
+
+    def selected():
+        return [
+            i
+            for i in range(3)
+            if page.list.item(i).checkState() == Qt.CheckState.Checked
+        ]
+
+    try:
+        page.list.item(2).setCheckState(Qt.CheckState.Checked)
+        page.role.setFocus()
+        QTest.keyClick(page.role, Qt.Key.Key_Down)
+        assert page.role.currentText() == STAFF and selected() == [0, 2]
+        prompt = backend.discard_prompt
+        assert prompt and prompt.isVisible()
+        prompt.defaultButton().click()
+        assert page.role.currentText() == STAFF and selected() == [0, 2]
+        assert page.property("unsaved") and page.save.isEnabled()
+        assert not writes
+        if action == "save":
+            monkeypatch.setattr("deskflow.account_views.confirm", lambda *_: True)
+            page.save.click()
+            wait(backend)
+            assert writes == [(f"/api/v1/roles/{STAFF}", {"permissions": ["A", "C"]})]
+            return
+        page.role.setCurrentText("Teamleiter")
+        prompt = backend.discard_prompt
+        assert prompt and prompt.isVisible()
+        if action == "discard":
+            next(b for b in prompt.buttons() if b.text() == "Verwerfen").click()
+            assert page.role.currentText() == "Teamleiter" and selected() == [1]
+            assert not page.property("unsaved")
+            page.role.setCurrentText(ADMIN)
+            assert not page.save.isEnabled() and selected() == []
+            page.role.setCurrentText(STAFF)
+            assert selected() == [0] and not backend.discard_prompt
+            page.list.item(2).setCheckState(Qt.CheckState.Checked)
+            page.list.item(2).setCheckState(Qt.CheckState.Unchecked)
+            page.role.setCurrentText("Teamleiter")
+            assert selected() == [1] and not backend.discard_prompt
+        else:
+            if action == "lock":
+                backend.lock()
+            elif action == "timeout":
+                backend.timer.start(5)
+            elif action == "logout":
+                window.logout()
+            elif action == "expired":
+                window.ping()
+            else:
+                backend.directory()
+            for _ in range(200):
+                QTest.qWait(10)
+                if not window.backend and not window.worker.busy:
+                    break
+            assert not window.backend
+            assert not any(
+                w.isVisible() and (isinstance(w, QMessageBox) or w is backend)
+                for w in app.topLevelWidgets()
+            )
+            if action in ("expired", "logout"):
+                assert not window.user and not client.logged
+        assert not writes
+    finally:
+        if window.backend:
+            backend.lock()
+            wait(backend)
+        window.close()
+        wait(window)

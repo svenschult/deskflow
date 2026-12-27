@@ -41,6 +41,8 @@ Als Systemadministrator **Backend** öffnen. Beim ersten Mal das persönliche Pa
 
 Bei ungespeicherten Änderungen an Rollenrechten oder Servereinstellungen fragt DeskFlow vor der Rückkehr zum Arbeitsbereich, beim Schließen des Backend-Fensters und beim Wechsel zur Backend-Übersicht nach. **Abbrechen** ist vorausgewählt und erhält die Eingaben. **Verwerfen** verlässt die Ansicht ohne Speichern. **Escape** wirkt zunächst auf einen offenen Dialog. Außerhalb eines Dialogs löst die Taste die Rückkehr aus, sofern keine Anfrage läuft.
 
+Beim direkten Rollenwechsel bleibt die bisherige Rolle mit ihren Änderungen ausgewählt, bis Sie **Verwerfen** wählen. **Abbrechen** erhält die Auswahl. Sie können den Entwurf danach mit **Berechtigungen speichern** für die bisherige Rolle bestätigen. Wenn Sie alle Änderungen zurücknehmen, erfolgt der Rollenwechsel ohne Rückfrage.
+
 **Sperren**, Abmelden, Ablauf der Freigabe und erkannter Zugriffsverlust beenden die Verwaltung sofort. Auch eine offene Rückfrage hält die Sperre nicht auf. Ungespeicherte Eingaben werden nicht wiederhergestellt. Fehlt bei der Rückkehr die Serverbestätigung, ist das Fenster lokal gesperrt. Die Freigabe kann bis zum serverseitigen Ablauf gültig bleiben.
 
 **Benutzer- und Mitarbeiterverwaltung** auswählen. Mit **Sitzungen widerrufen** lässt sich das ausgewählte Konto auf allen Geräten abmelden. Nach Benutzername oder Anzeigename suchen und die Liste nach Rolle oder Aktivstatus filtern. Die Tabelle zeigt das Erstellungsdatum und die letzte Anmeldung in der lokalen Zeitzone.

@@ -65,4 +65,8 @@ Im Entwicklungsstand `ac48bf4` ersetzte die Meldung über die Backend-Sperre ode
 
 ## DF-008: Ungespeicherte Änderungen beim Verlassen des Backends
 
-Im Stand `bdfe920` schloss „Zurück zum Arbeitsbereich“ das Backend trotz geänderter Servereinstellungen ohne Rückfrage. Der Entwicklungszweig `fix/sperrhinweise` fragt vor dem freiwilligen Verlassen bei geänderten Servereinstellungen oder Rollenrechten nach. Mit Qt ohne sichtbares Fenster und simulierten Antworten geprüft. Bei einer Sicherheitssperre gehen ungespeicherte Eingaben weiterhin verloren. Die Rückfrage gilt nicht für die Auswahl einer anderen Rolle innerhalb der Rollenansicht.
+Im Stand `bdfe920` schloss „Zurück zum Arbeitsbereich“ das Backend trotz geänderter Servereinstellungen ohne Rückfrage. Der Entwicklungszweig `fix/sperrhinweise` fragt vor dem freiwilligen Verlassen bei geänderten Servereinstellungen oder Rollenrechten nach. Mit Qt ohne sichtbares Fenster und simulierten Antworten geprüft. Bei einer Sicherheitssperre gehen ungespeicherte Eingaben weiterhin verloren. Der direkte Rollenwechsel wird unter DF-009 behandelt.
+
+## DF-009: Verlust geänderter Berechtigungen beim Rollenwechsel
+
+Im Stand `8c4fc81` ersetzte die Auswahl einer anderen Rolle die geänderte Rechteauswahl sofort. Im Entwicklungszweig `fix/rollenwechsel` lässt sich der Wechsel abbrechen oder der Entwurf ausdrücklich verwerfen. Der Wechsel selbst speichert nichts. Bei einer Sicherheitssperre werden Entwürfe weiterhin verworfen. Die Prüfung erfolgte mit simulierten Serverantworten und Qt ohne sichtbares Fenster.
