@@ -46,3 +46,13 @@ Vor der Installation bei abweichendem Commit abbrechen. Der Einzelplatz benötig
 3. **Rückweg vor dem Update erproben.** Vorversion samt Abhängigkeiten, Konfiguration und passendem Schema getrennt aufbewahren. Ohne geprüfte Wiederherstellung keine bestehenden Daten übernehmen. Bei Abweichungen Schreibzugriffe stoppen, fehlerhaften Stand isolieren und die Vorversion mit dem zugehörigen Testbestand auf leerem Ziel starten. Keine ältere Anwendung auf ein neueres Schema ansetzen. Datenvergleich, Neuanmeldung und gesperrte Altsitzungen protokollieren. Bei ungeklärtem Datenverlust bleibt die Freigabe gesperrt.
 
 Für jede offene Prüfung Commit, Paketprüfsumme, Umgebung, Prüfer, Ergebnis und Restbefunde festhalten. Die [Roadmap](ENTWICKLUNGSROADMAP.md) bleibt maßgeblich. DSGVO und BSI IT-Grundschutz dienen als Orientierung. Eine Rechtskonformität oder Zertifizierung wird damit nicht bestätigt.
+
+### Laborabnahme für den Wiederanlauf bleibt offen
+
+Erst nach gesonderter Freigabe durchführen. Bisher wurde ausschließlich der [Rundlauf im Arbeitsspeicher](SICHERUNGSKONZEPT.md#rundlauf-mit-getrenntem-testziel) geprüft. Es wurde kein Labor eingerichtet.
+
+- [ ] Isoliertes Windows- und PostgreSQL-Labor mit zwei fiktiven Profilen, getrennten Rollen, Testzertifikaten und Testschlüsseln vorbereiten. Keine Produktionszugänge oder echte Daten verwenden.
+- [ ] Neuinstallation, Anmeldespeicher, Rechteentzug und TLS prüfen. Falscher Hostname, unbekannte Zertifikatskette und fehlende Freigabe müssen den Zugriff verhindern.
+- [ ] Vor dem Update den Ausgangsstand und die Sollmengen festhalten. Migration am Testbestand prüfen und einen Abbruch simulieren. Rollback mit passender Vorversion von Anwendung und Daten nachweisen.
+- [ ] In einer zweiten, leeren Umgebung getrennt wiederherstellen. Falschen Schlüssel, Manipulation und Platzmangel ohne Teilübernahme prüfen. Nach Neustart Beziehungen, Aufgaben, Einstellungen und Rechte vergleichen. Alte Sitzungen und Freigaben müssen ungültig bleiben.
+- [ ] Versionen, Prüfsummen, Dauer, Datenverlust und Abweichungen ohne Geheimnisse protokollieren. Freigabe erst nach Bewertung der offenen Befunde.

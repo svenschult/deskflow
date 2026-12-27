@@ -359,3 +359,101 @@ def test_workplace_rejects(sample, profile, fault):
         )
     assert not result and error.value.__context__ is None
     assert age.count == {"manifest": 1, "abort": 3, "payload": 3}.get(fault, 0)
+
+
+def test_workplace_roundtrip(sample, profile):
+    from deskflow.workplace_backup import backup_fixture
+    from deskflow.workplace_backup import restore_fixture as restore
+
+    age = FixtureAge(sample[0])
+    profile.execute("INSERT INTO tasks(title) VALUES ('Rundlauf')")
+    profile.execute("INSERT INTO settings VALUES ('demonstration','1')")
+    profile.commit()
+    trusted = reference(profile, sample[3], True)
+    package = backup_fixture(profile, run=RUN, expected_sha256=trusted, age=age)
+    with closing(
+        restore(list(package.items()), run=RUN, expected_sha256=trusted, age=age)
+    ) as target:
+        profile.execute("DELETE FROM tasks")
+        assert [
+            row[0] for row in target.execute("SELECT title FROM tasks ORDER BY id")
+        ] == ["Probe", "Rundlauf"]
+        assert (
+            target.execute(
+                "SELECT value FROM settings WHERE key='demonstration'"
+            ).fetchone()[0]
+            == "1"
+        )
+        assert target.execute("PRAGMA database_list").fetchone()[2] == ""
+        assert target.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "foreign",
+        "missing",
+        "duplicate",
+        "version",
+        "structure",
+        "integrity",
+        "foreign_key",
+        "settings",
+        "partial",
+        "hash",
+        "manifest",
+        "payload",
+    ],
+)
+def test_workplace_restore_rejects(sample, profile, case):
+    from deskflow.workplace_backup import restore_fixture as restore
+
+    age = FixtureAge(sample[0])
+    trusted = reference(profile, sample[3])
+    if case == "foreign":
+        profile.execute("UPDATE tasks SET title='Fremd'")
+    elif case == "version":
+        profile.execute("PRAGMA user_version=3")
+    elif case == "structure":
+        profile.execute("DROP TABLE contacts")
+    elif case == "integrity":
+        profile.execute("PRAGMA ignore_check_constraints=ON")
+        profile.execute("UPDATE tasks SET completed=7")
+    elif case == "foreign_key":
+        profile.execute("PRAGMA foreign_keys=OFF")
+        profile.execute(
+            "INSERT INTO contacts(name,email,customer_id) VALUES ('Test','test@example.invalid',999)"
+        )
+    profile.commit()
+    files = {
+        DB: profile.serialize(),
+        SETTINGS: json.dumps({"demonstration": case == "settings"}).encode(),
+    }
+    info = {
+        name: {"bytes": len(value), "sha256": hashlib.sha256(value).hexdigest()}
+        for name, value in files.items()
+    }
+    raw = json.dumps({**sample[3], "files": info}, sort_keys=True).encode()
+    # Auch inkonsistente Testdaten erhalten einen passenden Sollwert, um die
+    # fachlichen Prüfungen hinter dem Inhaltsabgleich zu erreichen.
+    if case != "foreign":
+        trusted = hashlib.sha256(raw).hexdigest()
+    entries = [
+        (name, age.encrypt(value)) for name, value in {MANIFEST: raw, **files}.items()
+    ]
+    if case == "missing":
+        entries.pop()
+    elif case == "duplicate":
+        entries[-1] = entries[1]
+    elif case == "partial":
+        entries[-1] = SETTINGS, entries[-1][1][:-1]
+    elif case == "hash":
+        trusted = None
+    elif case == "manifest":
+        entries[0] = MANIFEST, entries[0][1][:-1]
+    elif case == "payload":
+        entries[-1] = SETTINGS, age.encrypt(b"{}")
+    result = None
+    with pytest.raises(InventoryError, match="Testziel") as error:
+        result = restore(entries, run=RUN, expected_sha256=trusted, age=age)
+    assert result is None and error.value.__context__ is None
