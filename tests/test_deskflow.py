@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -583,15 +584,42 @@ def test_demo_mode_hides_local_data_and_does_not_save_examples(
     assert not window.messages
 
 
+def test_email_columns(database: Database) -> None:
+    database.initialize()
+    # Die ID wird nur für die Sortierung bei gleichem Empfangszeitpunkt gelesen.
+    columns = set()
+
+    def observe(action, table, column, schema, source):
+        if action == sqlite3.SQLITE_READ and table == "emails":
+            columns.add(column)
+        return sqlite3.SQLITE_OK
+
+    with database.transaction() as connection:
+        connection.set_authorizer(observe)
+        database._snapshot(connection)
+    assert columns == {"subject", "sender", "received_at", "unread", "id"}
+
+
 def test_overview_reads_local_metrics(
-    application: QApplication, settings: QSettings, database: Database
+    application: QApplication,
+    settings: QSettings,
+    database: Database,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    marker = "Synthetischer Volltext"
+    caplog.set_level("DEBUG")
     database.initialize()
     database.save_task(Task(title="Prüfung", due_on=date(2026, 12, 10)))
     with database.transaction(write=True) as connection:
         connection.execute(
-            "INSERT INTO emails (subject, sender, received_at) VALUES (?, ?, ?)",
-            ("Fiktive Rückfrage", "kontakt@example.invalid", "2026-12-11T08:30:00"),
+            """INSERT INTO emails (subject, sender, received_at, body, provider, account_id, collection_id, external_id)
+            VALUES (?, ?, ?, ?, 'test', 'konto', 'ordner', 'extern')""",
+            (
+                "Fiktive Rückfrage",
+                "kontakt@example.invalid",
+                "2026-12-11T08:30:00",
+                marker,
+            ),
         )
         connection.execute(
             "INSERT INTO tickets (number, title) VALUES (?, ?)",
@@ -606,6 +634,16 @@ def test_overview_reads_local_metrics(
         assert widget.overview.metrics["Aufgaben"].value.text() == "1"
         assert "1 überfällig" in widget.overview.summary.text()
         assert "Fiktive Rückfrage · E-Mails" in widget.search_results
+        (mail,) = widget.snapshot.emails
+        assert mail.sender == "kontakt@example.invalid"
+        assert mail.received_at == datetime(2026, 12, 11, 8, 30)
+        assert mail.unread is True
+        assert mail.id is None and mail.external_id is None
+        assert marker not in repr(widget.snapshot)
+        assert marker not in caplog.text
+        with database.transaction() as connection:
+            row = connection.execute("SELECT body, external_id FROM emails").fetchone()
+            assert tuple(row) == (marker, "extern")
     finally:
         widget.close()
 

@@ -68,6 +68,9 @@ Audit-Einträge enthalten ID, Zeitpunkt, Ereignis und gegebenenfalls handelnde u
 
 **P0.3c – [Datenschutzmatrix](DATENSCHUTZMATRIX.md).** Datenklassen und Zugriffswege sind erfasst. Vor Freigabe je Zweck die Betreiberentscheidungen dokumentieren und die Fälle T1 bis T4 mit synthetischen Daten abnehmen.
 
+**P0.3d – Lokale E-Mail-Übersicht.** Die Abfrage liefert nur Betreff, Absender, Empfangszeit und Lesestatus. Der Test am Hauptfenster prüft Suche, Zähler und den unveränderten synthetischen Nachrichtentext in SQLite. Die Aufbewahrung vorhandener Inhalte bleibt offen.
+
+
 
 
 Vor P1 für jede Datenklasse Zweck, Rechtsgrundlage, Empfänger, Speicherort, Frist, Auskunft, Berichtigung und Löschung dokumentieren. Zuständigkeit für Vorfälle und Prüfung einer Datenschutz-Folgenabschätzung festlegen. Protokolle auf erforderliche Ereignisse begrenzen, Zugriffe darauf regeln und Fristen automatisiert testen. Lokale Dateirechte und Geräteschutz auch für temporäre Exporte prüfen.
@@ -110,6 +113,7 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 | P0.3a | Art. 25 und 32 DSGVO sowie ORP.4 | Entwicklung prüft mit `assert_admin_denied` je Verwaltungsoperation Status, Antwortkörper und unveränderte Tabellen. | Lokal mit SQLite geprüft, Betriebsnachweis offen. Keine Konformitätsaussage. |
 | P0.3b | Art. 5 Abs. 1 lit. c und e, Art. 25 und 32 DSGVO sowie OPS.1.1.5 | Entwicklung prüft synthetische Marker in Audit, Fehlerantwort und Python-Protokoll. Betrieb dokumentiert Berechtigungen, Fristen und Löschtest. | FastAPI-Testclient mit SQLite geprüft. Betriebsnachweise offen, keine Konformitätsaussage. |
 | P0.3c | Art. 5, 25, 30 und 32 DSGVO sowie CON.2, ORP.4, OPS.1.1.5 und CON.3 | Fachverantwortliche und Betrieb prüfen Datenklassen, Auskunft, Korrektur, Löschung und Wiederanlauf. | Matrix erstellt, Entscheidungen und Gesamtprüfungen T1 bis T4 offen. |
+| P0.3d | Art. 5 und 25 DSGVO | [Desktoptests](../tests/test_deskflow.py) prüfen mit `test_email_columns` die Spaltenzugriffe und mit `test_overview_reads_local_metrics` den GUI-Snapshot. | Lokal mit SQLite und Qt offscreen geprüft. |
 | P0.3 | Art. 5, 6, 12 bis 22, 30, 35 DSGVO und CON.2 | Fachverantwortliche und Datenschutz prüfen Verarbeitungsverzeichnis, Fristen, Betroffenenanfragen und Risikobewertung. | Offen |
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
 | P2 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung weist je Integration Einwilligungs- beziehungsweise Berechtigungsstatus, Entkopplung und Datenminimierung nach. | Geplant |

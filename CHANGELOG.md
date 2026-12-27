@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Die lokale E-Mail-Übersicht lädt keine Nachrichtentexte oder externen Kennungen mehr. Gespeicherte Inhalte bleiben unverändert (P0.3d).
 - Die Datenschutzmatrix trennt nutzbare Funktionen von vorbereiteten Tabellen und benennt offene Entscheidungen zu Auskunft, Löschung und Wiederherstellung (P0.3c).
 - Bei unerwarteten Fehlern vor Beginn der HTTP-Antwort gibt die API eine neutrale Fehlermeldung zurück. Die Middleware protokolliert dabei keine Ausnahmetexte oder Eingaben (P0.3b).
 - Servertests prüfen bei zehn Verwaltungsoperationen, dass abgelehnte Anfragen keine fremden Daten zurückgeben und die geprüften Tabellen unverändert lassen (P0.3a).

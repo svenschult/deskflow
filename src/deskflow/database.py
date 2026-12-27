@@ -197,7 +197,8 @@ class Database:
                     )
                 )
                 for row in connection.execute(
-                    "SELECT * FROM emails ORDER BY received_at DESC, id DESC"
+                    """SELECT subject, sender, received_at, unread
+                       FROM emails ORDER BY received_at DESC, id DESC"""
                 )
             )
         except (ValueError, TypeError) as error:

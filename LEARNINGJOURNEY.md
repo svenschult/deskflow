@@ -168,4 +168,8 @@ Im Anmeldetest enthielt eine simulierte Ausnahme ein synthetisches Kennwort. Der
 
 ## P0.3c – Welche Daten lädt die Übersicht?
 
-Die lokale Übersicht zeigt Betreff, Absender, Datum und Lesestatus. Die SQLite-Abfrage lädt auch den Nachrichtentext. Deshalb erfasst die Datenschutzmatrix sowohl die sichtbaren Felder als auch die im Hintergrund gelesenen Inhalte. Ob die Übersicht den Volltext benötigt, bleibt zu prüfen.
+Die lokale Übersicht zeigt Betreff, Absender, Datum und Lesestatus. Die SQLite-Abfrage lädt auch den Nachrichtentext. Deshalb erfasst die Datenschutzmatrix sowohl die sichtbaren Felder als auch die im Hintergrund gelesenen Inhalte. Der Bedarf an Volltext war zu diesem Zeitpunkt offen.
+
+## P0.3d – Spaltenzugriffe der Übersicht prüfen
+
+Ein markierter Nachrichtentext war im Datenstand des Hauptfensters vorhanden, obwohl die Oberfläche ihn nicht anzeigte. Ein zweiter Test erfasst über die SQLite-Schnittstelle die gelesenen Spalten. So fällt auch eine spätere Abfrage auf, die den Text erst nach dem Lesen verwirft. Die interne ID sortiert Nachrichten mit gleicher Empfangszeit und bleibt außerhalb der übergebenen Daten.
