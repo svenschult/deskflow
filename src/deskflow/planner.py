@@ -163,7 +163,6 @@ class PlannerDialog(StyledDialog):
             self.kind.setEnabled(False)
         form.addRow("&Typ", self.kind)
         self.title = QLineEdit(record.title if record else "")
-        self.title.setMaxLength(100)
         form.addRow("T&itel", self.title)
 
         self.has_due = QCheckBox("Fälligkeitsdatum festlegen")

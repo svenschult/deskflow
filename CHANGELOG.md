@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Bei Aufgaben und Terminen bleiben zu lange Titel zur Korrektur im Dialog. Bisher konnte der Planer sie unbemerkt gekürzt speichern.
 - Die Testdokumentation beschreibt den Abgleich des Wheels und der installierten Dateien mit dem Quellstand (P0.4c).
 - Neue Clienttests prüfen zulässige Serveradressen, Einstellungen der Zertifikatsprüfung, Weiterleitungen und Fehlermeldungen im Verbindungsdialog (P0.4b).
 - Der Starttest prüft aus einem fremden Arbeitsverzeichnis, welchen Quellstand und welchen lokalen Datenpfad DeskFlow verwendet (P0.4a).

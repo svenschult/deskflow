@@ -837,3 +837,31 @@ def test_local_editor_retries_only_on_submit(window, monkeypatch):
     assert wait_for(lambda: window._dialog is None, 3000)
     assert [t.title for t in window.database.snapshot().tasks] == ["Geprüfter Entwurf"]
     assert attempts == ["Erster Entwurf", "Geprüfter Entwurf"]
+
+
+@pytest.mark.parametrize(
+    ("area", "field"), [("Aufgaben", "tasks"), ("Kalender", "appointments")]
+)
+def test_planner_preserves_long_title(window, area, field):
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    window.open_page(area)
+    page = window.planners[area]
+    page.create.click()
+    editor = window._dialog
+    title = "A" * 99 + "📅"
+    editor.title.insert(title + "B")
+    editor.submit.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert not getattr(window.database.snapshot(), field)
+    assert page.list.count() == 0
+    assert editor.isVisible() and editor.title.text() == title + "B"
+    assert editor.error.isVisible() and "100" in editor.error.text()
+    editor.title.backspace()
+    editor.submit.click()
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert [item.title for item in getattr(window.database.snapshot(), field)] == [
+        title
+    ]
+    assert page.list.count() == 1

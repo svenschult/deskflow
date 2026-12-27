@@ -193,3 +193,7 @@ Mit HTTPX MockTransport lässt sich beobachten, ob der Client nach einer Weiterl
 ## P0.4c – Welcher Code wurde gestartet?
 
 Die Starttests setzen den Quellpfad des Worktrees ausdrücklich. Deshalb haben wir das Wheel zusätzlich in einer eigenen Umgebung installiert und außerhalb des Projektordners gestartet. Die Dateien stimmten mit dem vorgesehenen Commit überein. Für den Container braucht es einen eigenen Vergleich, weil der Docker-Build die Serverquellen direkt kopiert.
+
+## Titellänge im lokalen Planer
+
+Das Qt-Eingabefeld zählte UTF-16-Codeeinheiten. Bei 99 Buchstaben, einem Kalender-Emoji und einem weiteren Buchstaben kamen nur die ersten 99 Buchstaben in SQLite an. Die bestehende Titelprüfung erhielt bereits gekürzten Text. Ohne die vorzeitige Begrenzung im Feld kann sie den Entwurf zurückweisen. Nach Entfernen des letzten Buchstabens bleiben genau 100 Zeichen einschließlich des Emojis erhalten.

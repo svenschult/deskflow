@@ -74,6 +74,8 @@ Audit-Einträge enthalten ID, Zeitpunkt, Ereignis und gegebenenfalls handelnde u
 
 **P0.3f – Teilnachweis T2.** Im lokalen Planer wurden Titelkorrektur, Erledigen, Abbruch und Bestätigung der Löschung mit zwei fiktiven Personen geprüft. Ein neuer Prozess las nach Abbruch und nach Löschung jeweils die erwarteten Datensätze. Die [Datenschutzmatrix](DATENSCHUTZMATRIX.md) beschreibt die verbleibenden Prüfungen.
 
+**Planer – Eingabefehler.** `test_planner_preserves_long_title` prüft für Aufgaben und Termine, dass ein Titel mit 101 Zeichen zur Korrektur offen bleibt. Nach der Korrektur auf 100 Zeichen entsteht auch bei zweimaligem Betätigen von Speichern nur ein Eintrag.
+
 
 
 
