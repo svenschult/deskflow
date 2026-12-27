@@ -8,6 +8,8 @@ DeskFlow ist eine deutschsprachige Windows-Anwendung für persönliche Organisat
 
 DeskFlow 0.3.0 ist eine Vorabversion für Entwicklung und Tests mit fiktiven Daten. Sie umfasst den lokalen Einzelplatz und den optionalen Mehrbenutzerbetrieb. Eine Freigabe für den produktiven Unternehmenseinsatz steht aus.
 
+Die [Datenschutzmatrix](docs/DATENSCHUTZMATRIX.md) beschreibt lokale und serverseitige Daten, Zugriffsrechte und offene Betreiberentscheidungen.
+
 ## Implementierte Funktionen
 
 | Bereich | Umfang |

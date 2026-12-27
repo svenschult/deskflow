@@ -165,3 +165,7 @@ Nach dem Sperren des Backends bleibt das eigene Profil erreichbar. Die Verwaltun
 ## P0.3b – Fehlertexte an der Servergrenze
 
 Im Anmeldetest enthielt eine simulierte Ausnahme ein synthetisches Kennwort. Der Testclient erhielt die Ausnahme trotz der vorhandenen Fehlerbehandlung für Datenbank- und Eingabefehler. Deshalb fängt die HTTP-Middleware unerwartete Ausnahmen vor Beginn der Antwort ab. Der feste Protokollhinweis bewahrt die Information, dass eine Anfrage fehlgeschlagen ist. Die genaue Ursache lässt sich daraus allein nicht ermitteln. Für die Diagnose müssen wir den Fehler mit Testdaten nachstellen.
+
+## P0.3c – Welche Daten lädt die Übersicht?
+
+Die lokale Übersicht zeigt Betreff, Absender, Datum und Lesestatus. Die SQLite-Abfrage lädt auch den Nachrichtentext. Deshalb erfasst die Datenschutzmatrix sowohl die sichtbaren Felder als auch die im Hintergrund gelesenen Inhalte. Ob die Übersicht den Volltext benötigt, bleibt zu prüfen.
