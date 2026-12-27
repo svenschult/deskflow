@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Die lokale Aufgabenliste startet mit „Alle“. „Offen“ schließt Aufgaben ohne Fälligkeit ein. „Überfällig“ zeigt nur offene Aufgaben mit Fälligkeit vor heute. „Erledigt“ zeigt abgeschlossene Aufgaben. Die Kennzahlen der Übersicht bleiben beim Filtern unverändert.
 - Der isolierte Inventarprüfer kann künstliche Nutzdaten im Arbeitsspeicher mit den Größen und Prüfsummen im Manifest vergleichen (P0.2c).
 - Ein fehlgeschlagener Paketbau lässt das bisherige Serverarchiv bis zum erfolgreichen Austausch unverändert (P0.4d).
 - Bei Aufgaben und Terminen bleiben zu lange Titel zur Korrektur im Dialog. Bisher konnte der Planer sie unbemerkt gekürzt speichern.

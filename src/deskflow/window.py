@@ -171,6 +171,9 @@ class MainWindow(QMainWindow):
             planner.edit_requested.connect(self._edit_record)
             planner.delete_requested.connect(self._confirm_delete)
         self.planners["Aufgaben"].complete_requested.connect(self._complete_task)
+        self.planners["Aufgaben"].task_filter.currentIndexChanged.connect(
+            self._display_tasks
+        )
         for page in NAVIGATION:
             if page == "Übersicht":
                 scroll = OverviewScroll(self.overview)
@@ -537,6 +540,7 @@ class MainWindow(QMainWindow):
             return
         today = self.today or date.today()
         self.overview.set_date(today)
+        self.planners["Aufgaben"].task_filter.setVisible(not snapshot.demo)
         self.profile.setText("Sven" if snapshot.demo else "Lokal")
         self.profile.setAccessibleName(
             "Profil von Sven" if snapshot.demo else "Lokales Profil"
@@ -609,15 +613,40 @@ class MainWindow(QMainWindow):
                 demo=False,
                 overdue=overdue,
             )
-            self.planners["Aufgaben"].display(
-                snapshot.tasks, tasks, "" if tasks else "Keine Aufgaben vorhanden."
-            )
+            self._display_tasks()
             self.planners["Kalender"].display(
                 snapshot.appointments,
                 appointments,
                 "" if appointments else "Keine Termine vorhanden.",
             )
         self._refresh_search()
+
+    def _display_tasks(self) -> None:
+        if self.snapshot is None or self.snapshot.demo:
+            return
+        page = self.planners["Aufgaben"]
+        today = self.today or date.today()
+        mode = page.task_filter.currentText()
+        tasks = self.snapshot.tasks
+        if mode == "Erledigt":
+            tasks = tuple(task for task in tasks if task.completed)
+        elif mode in ("Offen", "Überfällig"):
+            tasks = tuple(
+                task
+                for task in tasks
+                if not task.completed
+                and (
+                    mode == "Offen" or (task.due_on is not None and task.due_on < today)
+                )
+            )
+        empty = (
+            "Keine Aufgaben für diesen Filter."
+            if self.snapshot.tasks
+            else "Keine Aufgaben vorhanden."
+        )
+        page.display(
+            tasks, [task_entry(task, today) for task in tasks], "" if tasks else empty
+        )
 
     def open_notifications(self) -> None:
         self._open_dialog(NoticesDialog(self, self.colors, self.motion, self.messages))

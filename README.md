@@ -14,7 +14,7 @@ Die [Datenschutzmatrix](docs/DATENSCHUTZMATRIX.md) beschreibt lokale und servers
 
 | Bereich | Umfang |
 | --- | --- |
-| Einzelplatz | Aufgaben mit optionaler Fälligkeit anlegen, ändern, abschließen und löschen. Termine mit Beginn und Ende verwalten. |
+| Einzelplatz | Aufgaben mit optionaler Fälligkeit anlegen, ändern, abschließen, löschen und nach Status filtern. Termine mit Beginn und Ende verwalten. |
 | Übersicht | Lokale Termine, offene und überfällige Aufgaben sowie Kennzahlen aus lokalen E-Mail- und Ticketdatensätzen anzeigen. Suche und Schnellzugriffe öffnen die zugehörigen Bereiche. |
 | Darstellung | Heller und dunkler Modus, abschaltbare Animationen, gespeicherte Fenstergröße und Glasflächen mit automatischer, kompakter oder angehefteter Navigation. Im lokalen Demonstrationsmodus stehen fiktive Beispiele bereit. |
 | Verbindung | Betriebsart und Serveradresse auswählen, Erreichbarkeit testen, anmelden und abmelden. |

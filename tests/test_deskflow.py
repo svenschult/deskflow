@@ -865,3 +865,67 @@ def test_planner_preserves_long_title(window, area, field):
         title
     ]
     assert page.list.count() == 1
+
+
+def test_task_filter(window, monkeypatch):
+    window.open_page("Aufgaben")
+    page = window.planners["Aufgaben"]
+    selector = page.task_filter
+    assert selector.isHidden()
+    yesterday = date(2026, 12, 10)
+    for task in (
+        Task(title="Gleich", due_on=yesterday),
+        Task(title="Heute", due_on=window.today),
+        Task(title="Morgen", due_on=date(2026, 12, 12)),
+        Task(title="Ohne"),
+        Task(title="Gleich", due_on=yesterday, completed=True),
+    ):
+        window.database.save_task(task)
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    before = window.database.snapshot()
+    assert selector.isVisible() and selector.currentText() == "Alle"
+    assert page.records == before.tasks
+    page.list.setCurrentRow(4)
+    with monkeypatch.context() as guard:
+        guard.setattr(
+            window.database, "transaction", lambda **kw: pytest.fail("Datenbankzugriff")
+        )
+        for mode, expected in [
+            ("Erledigt", before.tasks[4:]),
+            ("Offen", before.tasks[:4]),
+            ("Überfällig", before.tasks[:1]),
+            ("Alle", before.tasks),
+        ]:
+            selector.setCurrentText(mode)
+            assert page.records == expected and page.list.count() == len(expected)
+            assert window.overview.metrics["Aufgaben"].value.text() == "4"
+            if mode == "Erledigt":
+                assert page.list.currentRow() == 0 and not page.complete.isEnabled()
+            else:
+                assert page.list.currentRow() == -1
+                assert not any(
+                    b.isEnabled() for b in (page.edit, page.delete, page.complete)
+                )
+    assert window.database.snapshot() == before
+    selector.setCurrentText("Erledigt")
+    page.list.setCurrentRow(0)
+    page.edit.click()
+    assert window._dialog.record.id == before.tasks[4].id
+    window._dialog.reject()
+    page.delete.click()
+    next(
+        b for b in window._dialog.findChildren(QPushButton) if b.text() == "Löschen"
+    ).click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert window.database.snapshot().tasks == before.tasks[:4]
+    assert page.list.count() == 0 and page.status.isVisible()
+    selector.setCurrentText("Überfällig")
+    page.list.setCurrentRow(0)
+    page.complete.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert page.list.count() == 0 and page.list.currentRow() == -1
+    assert not any(b.isEnabled() for b in (page.edit, page.delete, page.complete))
+    selector.setCurrentText("Erledigt")
+    assert page.records == (replace(before.tasks[0], completed=True),)
+    assert window.overview.metrics["Aufgaben"].value.text() == "3"
