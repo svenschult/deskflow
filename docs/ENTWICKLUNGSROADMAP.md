@@ -1,10 +1,10 @@
 # Entwicklungsroadmap für DeskFlow
 
-Prüfstand vom 26. Dezember 2026 für Version 0.3.0, Commit `7b38912175bf783d3daea79e00afd81f0fe4c5ac`. Der lokale Hauptzweig und die gespeicherte Referenz `origin/main` stimmen überein. Git meldete auch bei vollständiger Anzeige unversionierter Dateien keine Änderungen. Ein Abgleich mit GitHub fand nicht statt.
+Ursprünglicher Prüfstand vom 26. Dezember 2026 für Version 0.3.0, Commit `7b38912175bf783d3daea79e00afd81f0fe4c5ac`. Der lokale Hauptzweig und die gespeicherte Referenz `origin/main` stimmen überein. Git meldete auch bei vollständiger Anzeige unversionierter Dateien keine Änderungen. Beim ursprünglichen Audit fand kein Abgleich mit GitHub statt.
 
-## Entscheidungsvorschlag für die Projektleitung
+## Prioritäten und Freigaben
 
-DeskFlow bleibt im Testbetrieb mit fiktiven Daten. Die verbleibenden Sitzungsrisiken prüfen und parallel den Umfang der Komplettsicherung festlegen. Vor produktiver Nutzung müssen alle P0-Nachweise vorliegen. Versionsziele im [Projektplan](project_plan.md) bleiben Planungsannahmen. Grundlegende Architekturentscheidungen, Übernahme nach main und jede Veröffentlichung erfordern jeweils Svens Freigabe.
+Diese Roadmap legt die Reihenfolge und die Abnahmekriterien fest. Der [Projektplan](project_plan.md) sammelt die fachlichen Anforderungen. Der aktuelle Entwicklungsstand auf Basis von `e05e43b` bleibt auf fiktive Testdaten beschränkt. Die Teilnachweise in P0 ersetzen keine Betriebsfreigabe. Vor produktiver Nutzung müssen alle P0-Nachweise vorliegen. Grundlegende Architekturentscheidungen, Übernahme nach main und jede Veröffentlichung erfordern jeweils Svens Freigabe.
 
 ## Was heute funktioniert
 
@@ -45,7 +45,7 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 1. Betrieb und Fachverantwortliche erfassen pro Speicherort Eigentümer, Schutzbedarf, Sicherungsintervall, Aufbewahrung, zulässigen Datenverlust und maximale Ausfallzeit. Jede neue Datenart erweitert vor ihrer Freigabe dieses Verzeichnis.
 2. Konsistente SQLite-Sicherungen je Arbeitsplatz, QSettings, PostgreSQL einschließlich Konten, Rollen, Sicherheitsereignissen und Konfiguration sowie künftig Anhänge, Dokumentversionen, Nachrichten und Abgleichstände erfassen. Schema, Paketversion, Abhängigkeiten und Wiederanlaufanleitung mitführen. Flüchtige Sitzungen und Backend-Freigaben wie bisher ausschließen. Nach Wiederherstellung neue Anmeldung verlangen. Erforderliche Betriebsgeheimnisse getrennt geschützt hinterlegen und ihre Wiederbeschaffung testen.
-3. Eine etablierte, gepflegte Bibliothek oder Sicherungslösung mit authentifizierter Verschlüsselung auswählen und vor zusätzlichen Abhängigkeiten freigeben lassen. Keine Eigenentwicklung der Kryptografie. Daten und versioniertes Inhaltsverzeichnis vor der Ablage verschlüsseln, keine Klartextreste hinterlassen. Schlüssel getrennt verwahren, Vertretung, Wechsel und Verlustfall üben. Eine räumlich getrennte, offline verfügbare Kopie gegen Überschreiben schützen. Keine automatische Cloud-Übertragung.
+3. Eine etablierte, gepflegte Bibliothek oder Sicherungslösung mit authentifizierter Verschlüsselung auswählen und vor zusätzlichen Abhängigkeiten freigeben lassen. Keine Eigenentwicklung der Kryptografie. Daten und versioniertes Inhaltsverzeichnis vor der Ablage verschlüsseln, keine Klartextreste hinterlassen. Schlüssel getrennt verwahren, Vertretung, Wechsel und Verlustfall üben. Eine externe, räumlich getrennte und offline verfügbare verschlüsselte Kopie gegen Überschreiben schützen. Aufbewahrung und Zuständigkeiten dafür dokumentieren. Keine automatische Cloud-Übertragung.
 4. Ausschließlich in einer leeren, vom Ausgangssystem getrennten Testumgebung wiederherstellen. Vor dem Import Integrität und Version prüfen. Erst Datenbanken und Dateien, dann Einstellungen und Anwendung aufbauen. Löschentscheidungen seit dem Sicherungszeitpunkt vor der Freigabe erneut anwenden.
 
 **Abnahme** mit synthetischem Referenzbestand. Anzahl, Beziehungen, Dateiprüfsummen, Rollen, Termine und Aufgaben stimmen nach Neustart überein. Alte Sitzungen bleiben ungültig. Falscher Schlüssel, beschädigtes Archiv, fehlende Datei und voller Datenträger führen zum verständlichen Abbruch ohne Überschreiben. Zeiten und Datenverlust liegen innerhalb der vorab vereinbarten Grenzen. Wiederholungsprüfung nach Schemawechsel und in festgelegten Intervallen protokollieren.
@@ -89,6 +89,8 @@ Vor P1 für jede Datenklasse Zweck, Rechtsgrundlage, Empfänger, Speicherort, Fr
 
 Der Client übergibt HTTPX die aktivierte Zertifikatsprüfung oder bei gesetztem `DESKFLOW_CA_FILE` einen Prüfkontext. Der Test ersetzt die Kontextfabrik und kontrolliert die Übergabe einschließlich Hostnamenprüfung. Bei HTTP 301, 302, 303, 307 und 308 ging eine Anfrage mit synthetischem Kennwort, Sitzung und Backend-Freigabe nur an die ursprüngliche Adresse. Die Transportattrappe führt keinen TLS-Handshake aus. Vertrauenskette, abgelaufene Zertifikate, falsche Hostnamen, Zertifikatswechsel und PostgreSQL müssen im getrennten Labor geprüft werden.
 
+Im getrennten Labor die automatische Zertifikatserneuerung einrichten und die Serverhärtung prüfen. Den persönlichen Desktopablauf mit dem Windows-Anmeldespeicher am Laborserver abschließen.
+
 Nach P0.1 bis P0.3 auf frischem Windows-Testsystem gemäß [Installation](INSTALLATION.md) Desktopstart, Update, Rückkehr zur vorherigen Version und erneuten Start mit erhaltenen Testdaten prüfen. Abhängigkeiten und Paketstand nachvollziehbar festhalten. Im getrennten Labor PostgreSQL-Migrationen, gleichzeitige Änderungen, TLS-Erneuerung, Firewall, minimale Dienstrechte und Neustart prüfen. Die installierte Version mit dem freigegebenen Paket vergleichen, da laut Fehlerliste bereits ein alter Paketstand trotz erfolgreicher Statusantwort ausgeliefert wurde.
 
 **Abnahme** mit dokumentiertem Neuaufbau, abgelehntem ungültigem Zertifikat, geprüftem Rückweg und unabhängiger Sicherheitsprüfung. Kritische Befunde vor Freigabe schließen. Testtransport wegen der Starlette-Warnung separat auf Kompatibilität prüfen.
@@ -131,11 +133,11 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
 | P2 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung weist je Integration Einwilligungs- beziehungsweise Berechtigungsstatus, Entkopplung und Datenminimierung nach. | Geplant |
 
-## Prüfprotokoll und Bereinigung
+## Ursprüngliches Prüfprotokoll und Dokumentationspflege
 
 - 94 versionierte Dateien inventarisiert. Alle 46 versionierten Python-Dateien strukturell analysiert. Funktionspfade und ausgewählte Fehlerfälle vertieft geprüft. Eine manuelle Zeilenprüfung sämtlicher Dateien und eine Messung der Zweigabdeckung stehen aus.
 - Im separaten Worktree mit vorhandener Entwicklungsumgebung liefen 63 Pytest-Fälle erfolgreich in 28,68 Sekunden. Eine Starlette-Warnung betrifft HTTPX. Qt lief ohne sichtbares Fenster. `tests/test_deskflow.py` prüft den Modulstart, Neustart und Betriebsartwechsel. `tests/test_database.py`, `tests/test_remote.py` und `tests/test_server.py` verwenden temporäre Datenbanken oder Attrappen. Dieser ursprüngliche Prüflauf ging den Regressionstests für DF-004 bis DF-006 voraus. Ruff meldete beim lokalen Prüflauf keine Beanstandung.
 - Keine Neuinstallation, keine visuelle Abnahme, kein echter Windows-Anmeldespeicher, keine PostgreSQL-Instanz, kein Deployment und keine Wiederherstellung ausgeführt. Vorhandene Laborberichte bleiben getrennt von den aktuellen Ergebnissen.
 - Der Vergleich der Git-Objektkennungen ergab keine identischen versionierten Dateien. Die beiden Compose-Dateien erfüllen unterschiedliche Aufgaben. Für Logoformate und Bildschirmfotos ist keine Löschfreigabe ableitbar. Keine Datei ist bisher eindeutig entbehrlich.
-- Nach Prüfung dieser Roadmap die fachlichen Anforderungen in `project_plan.md` erhalten und dessen doppelte Prioritätsplanung durch einen Verweis ersetzen. Verweise aus [README](../README.md), [Architektur](ARCHITECTURE.md) und [Sicherheit](SECURITY.md) prüfen. Eine zentrale deutsche README beibehalten. Vor einer Bereinigung Verwendungen, Paketinhalt und Links testen. Private und unversionierte Dateien bleiben unangetastet.
+- Die [README](../README.md) beschreibt den Entwicklungsstand. Der [Projektplan](project_plan.md) bündelt die Fachanforderungen ohne parallelen Versionsfahrplan. [Architektur](ARCHITECTURE.md) und [Sicherheitskonzept](SECURITY.md) verweisen auf Anforderungen beziehungsweise Betriebsprüfungen.
 - Die Befunde zu P0.1 stehen in [KNOWN_ISSUES.md](../KNOWN_ISSUES.md), Ursachen und Prüfverfahren in [LEARNINGJOURNEY.md](../LEARNINGJOURNEY.md). Der [CHANGELOG](../CHANGELOG.md) führt die Änderungen bis zur Freigabe als unveröffentlicht.

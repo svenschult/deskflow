@@ -84,11 +84,15 @@ Die [Installationsanleitung](docs/INSTALLATION.md) beschreibt PostgreSQL, Migrat
 
 Pytest prüft Desktop und Server. Ein gesonderter Prüflauf startet einen temporären PostgreSQL-Cluster und Uvicorn. Ruff prüft Code und Formatierung. Die [Testdokumentation](docs/TESTING.md) trennt simulierte und echte Integrationsprüfungen.
 
-## Entwicklungsfahrplan
+## Planung und Freigabe
 
-Der Server läuft im [lokalen Ubuntu-Labor](docs/DEPLOYMENT.md). Die TLS-Verbindung des Windows-Clients und die Wiederherstellung mit Testdaten wurden geprüft. Der [Projektplan](docs/project_plan.md) beschreibt die ausstehenden Betriebsprüfungen und späteren Versionsziele.
+Die [Entwicklungsroadmap](docs/ENTWICKLUNGSROADMAP.md) ist die zentrale Quelle für Prioritäten und Abnahmekriterien. Der [Projektplan](docs/project_plan.md) beschreibt die fachlichen Anforderungen. Die Android-Begleitapp ist als späterer, auf freigegebene Aufträge begrenzter Dienst geplant. Der PC bleibt das Hauptsystem.
 
-Die [Entwicklungsroadmap](docs/ENTWICKLUNGSROADMAP.md) ordnet die nächsten Schritte nach Priorität. Im aktuellen Entwicklungsstand bricht DeskFlow die Anmeldung ab, wenn der Windows-Anmeldespeicher das Sitzungstoken nicht speichern kann oder es beim ersten Lesen nicht unverändert zurückgibt. Die Anwendung versucht sofort, die neue Serversitzung zu widerrufen. Bei der Abmeldung sperrt sie den lokalen Zugriff auch dann, wenn der Speichereintrag erhalten bleibt.
+Die [Laborbeschreibung](docs/DEPLOYMENT.md) dokumentiert frühere Versuche mit HTTPS und Wiederherstellung. Für den aktuellen Entwicklungsstand stehen unter anderem die Prüfung auf einem frischen Windows-System, der Betrieb mit PostgreSQL und TLS sowie eine verschlüsselte Komplettsicherung mit getrennter Wiederherstellung aus.
+
+## Sitzungen und ungespeicherte Änderungen
+
+Im aktuellen Entwicklungsstand bricht DeskFlow die Anmeldung ab, wenn der Windows-Anmeldespeicher das Sitzungstoken nicht speichern kann oder es beim ersten Lesen nicht unverändert zurückgibt. Die Anwendung versucht sofort, die neue Serversitzung zu widerrufen. Bei der Abmeldung sperrt sie den lokalen Zugriff auch dann, wenn der Speichereintrag erhalten bleibt.
 
 Fehlt das Sitzungstoken später bei einer geschützten Anfrage oder lässt es sich nicht lesen, sperrt DeskFlow den Arbeitsbereich und die Verwaltung. Ohne Token kann der Client den Serverwiderruf nicht anfordern.
 

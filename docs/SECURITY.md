@@ -2,7 +2,7 @@
 
 ## Geltungsbereich
 
-DeskFlow 0.3.0 ist eine Vorabversion für fiktive Testkonten. Die [offenen Betriebsaufgaben](project_plan.md) sind vor einem Produktiveinsatz zu berücksichtigen. Eine unabhängige Sicherheits- oder Datenschutzprüfung liegt nicht vor. Das lokale Windows-Konto und die Dateirechte schützen SQLite und Sicherungen. Der Demonstrationsmodus blendet lokale Daten nur aus. Es gibt keine automatische Übertragung an den Server.
+DeskFlow 0.3.0 ist eine Vorabversion für fiktive Testkonten. Die [offenen Betriebsaufgaben](ENTWICKLUNGSROADMAP.md#p0-vor-dem-produktivbetrieb) sind vor einem Produktiveinsatz zu berücksichtigen. Eine unabhängige Sicherheits- oder Datenschutzprüfung liegt nicht vor. Das lokale Windows-Konto und die Dateirechte schützen SQLite und Sicherungen. Der Demonstrationsmodus blendet lokale Daten nur aus. Es gibt keine automatische Übertragung an den Server.
 
 ## Anmeldung und Sitzungen
 

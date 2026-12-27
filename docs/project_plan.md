@@ -1,8 +1,10 @@
-# DeskFlow - Produktplanung und Entwicklungsfahrplan
+# DeskFlow – Produktziele und fachliche Anforderungen
+
+Die [Entwicklungsroadmap](ENTWICKLUNGSROADMAP.md) legt Prioritäten, Abhängigkeiten und Abnahmen fest. Die [README](../README.md) beschreibt die verfügbaren Funktionen. Die folgenden Anforderungen enthalten keine Zusage für eine bestimmte Version.
 
 ## 1. Produktvision
 
-DeskFlow verbindet persönlichen Arbeitsalltag und Helpdesk mit Projekt- und Mitarbeiterverwaltung. Einzelpersonen können weiterhin lokal arbeiten. Teams sollen gemeinsame Daten über einen geschützten Server nutzen.
+DeskFlow soll den persönlichen Arbeitsalltag und den Helpdesk mit der Projekt- und Mitarbeiterverwaltung verbinden. Einzelpersonen können weiterhin lokal arbeiten. Teams sollen gemeinsame Daten über einen geschützten Server nutzen.
 
 ## 2. Technologie
 
@@ -12,105 +14,43 @@ Windows, Python 3.13, PySide6 und SQLite bilden die lokale Basis. Der Server ver
 
 Die [Architektur](ARCHITECTURE.md) trennt den Desktop-Client vom Server. Das [Sicherheitskonzept](SECURITY.md) legt Rollen und Grenzen fest.
 
-## 4. Historische Entwicklungsmeilensteine
+## 4. Bisherige Entwicklung
 
 - 0.1.0: Oberfläche, Navigation und fiktive Übersicht
 - 0.2.0: SQLite, Aufgaben, Termine, optionale Demo und sechs zusätzliche Navigationsziele mit Platzhaltern
+- 0.3.0 ist eine Vorabversion mit gemeinsamer Glasoberfläche, drei Navigationsmodi und separat geschütztem Backend. Der Server verwaltet Konten, Rollen, Profile, Sitzungen und Sicherheitsereignisse. Die Personalverwaltung ist geplant.
 
-## 5. Entwicklungsfahrplan
-
-Aktuelle Paketversion ist 0.3.0. Die nachfolgenden Versionen sind Planungsziele.
-
-### Version 0.3.0 - Mehrbenutzerarchitektur
-
-Version 0.3.0 ist eine Entwicklungsversion für den Testbetrieb.
-
-Zum Entwicklungsstand gehören die gemeinsame Glasoberfläche, drei Navigationsmodi und das separat geschützte Backend. Die Kontenverwaltung bleibt von der für 0.4.0 geplanten Personalverwaltung getrennt.
-
-Der Arbeitsstand unterstützt einen vom Einzelplatz getrennten Serverbetrieb mit Konten, Rollen, Profilen, Sitzungen und Sicherheitsereignissen. PostgreSQL, lokale HTTP-Kommunikation, Zertifikatsprüfung und Windows-Anmeldeinformationsspeicher wurden geprüft. Das [Ubuntu-Labor](DEPLOYMENT.md) ist eingerichtet und der HTTPS- und Wiederherstellungstest mit fiktiven Konten abgeschlossen. Tests der WebSocket- und Dateirechte folgen mit den jeweiligen Modulen.
-
-#### Offene Betriebsaufgaben
-
-1. Automatische Zertifikatserneuerung einrichten und testen.
-2. Externe verschlüsselte Datensicherungen mit geregelter Aufbewahrung einrichten.
-3. Wiederherstellung nach vollständigem VM-Verlust erproben.
-4. Server weiter härten und Firewall-Konfiguration überprüfen.
-5. Vor produktiver Nutzung eine unabhängige Sicherheitsprüfung durchführen.
-6. Persönlichen Desktop-Ablauf mit dem Windows-Anmeldespeicher am Lab-Server abschließend prüfen.
+## 5. Voraussetzungen für den Betrieb
 
 **Freigabebedingung für gemeinsame Mitarbeiterdaten** ist ein getesteter Mehrbenutzerbetrieb mit serverseitiger Rechteprüfung, Datenschutzkonzept, Wiederherstellung und nachgewiesenem Rechteentzug. Bis dahin ausschließlich fiktive Daten verwenden.
 
-### Version 0.4.0 - Mitarbeiter und Teams
+Für beide Betriebsarten sind Installation, Aktualisierung, Sicherung und Wiederherstellung zu erproben. Berechtigungen und Barrierefreiheit sind zu prüfen. Die [Roadmap](ENTWICKLUNGSROADMAP.md#p0-vor-dem-produktivbetrieb) führt die offenen Betriebsprüfungen. Frühere Versuche im [Ubuntu-Labor](DEPLOYMENT.md) ersetzen keine Abnahme des aktuellen Entwicklungsstands.
 
-Status: Geplant
+## 6. Geplante Fachfunktionen
 
-- Profile und Teamzuordnung einführen. Rollenabhängige Übersicht mit den jeweils verfügbaren Modulen aufbauen.
-
-### Version 0.5.0 - Projekte und Dokumente
-
-Status: Geplant
-
-- Projektmitgliedschaften und Aufgaben umsetzen, danach versionierte Ablage und automatischen Rechteentzug prüfen.
-
-### Version 0.6.0 - Kalender
-
-Status: Geplant
-
-- Tages-, Wochen- und Monatsansicht, Erinnerungen, Teamplanung und Änderungsverlauf ergänzen.
-
-### Version 0.7.0 - Zeiterfassung
-
-Status: Geplant
-
-- Buchungen und Abwesenheiten vor Korrekturverfahren, Monatsabschluss und Export umsetzen.
-
-### Version 0.8.0 - Messenger
-
-Status: Geplant
-
-- Zuerst Einzelchats mit Wiederverbindung, danach Gruppen, Projektkanäle und Anhänge absichern.
-
-### Version 0.9.0 - Helpdesk
-
-Status: Geplant
-
-- Kundenstammdaten, Kontakte, Ansprechpartner und Kommunikationshistorie verwalten.
-- Tickets mit automatischer Nummer, Priorität, Status, Fälligkeit, Kundenbezug, Historie, internen Notizen und Anhängen einführen.
-- Benachrichtigungszentrale, Antwortvorlagen, globale Suche und Verknüpfungen zu Aufgaben vorbereiten.
-
-### Version 0.10.0 - Gmail
-
-Status: Geplant
-
-- Google OAuth 2.0 mit minimalen Berechtigungen und sicherer Tokenablage einführen.
-- E-Mails lesen, suchen, entwerfen, senden, beantworten und weiterleiten. Anhänge verwalten, Nachrichten Kunden zuordnen und in Aufgaben oder Tickets umwandeln.
-
-### Version 0.11.0 - Google Calendar und Google Tasks
-
-Status: Geplant
-
-- Bevorstehende Termine abrufen und Erstellen, Bearbeiten sowie Löschen mit Google Calendar synchronisieren. Private Kalendergrenzen erhalten.
-- Lokale und synchronisierte Aufgaben mit Prioritäten, Fälligkeiten, Status, Wiederholungen und Verweisen auf E-Mails und Tickets unterstützen.
-- Konflikte, Offlinebetrieb und Kontotrennung für beide Dienste prüfen.
-
-### Version 1.0.0 - Stabilisierung
-
-Status: Geplant
-
-- Installation, Aktualisierung, Sicherung und Wiederherstellung für beide Betriebsarten erproben. Berechtigungen und Barrierefreiheit prüfen.
-
-### Nach Version 1.0.0
-
-- Mehrere Google-Konten, Wissensdatenbank, Auswertungen und Statistiken, Automatisierungsregeln sowie optionale KI-Integration separat bewerten.
-
-## 6. Entwicklungsprinzipien
-
-Die folgenden Anforderungen beschreiben den geplanten Funktionsumfang. Die fachlichen Serveransichten sind Platzhalter. Konten und Berechtigungen lassen sich bereits verwalten.
+Die zentralen Fachansichten sind Platzhalter. Die Anforderungen an gemeinsame Daten gehen über die vorhandenen lokalen Planerfunktionen hinaus.
 
 ### Mitarbeiter und Teams
 
 - Mitarbeiterprofile mit Personalnummer, Abteilung, Teams, Vorgesetzten und Stellvertretern verwalten. Rollen, Berechtigungen und persönliche Einstellungen getrennt pflegen.
 - Geburtstagsbenachrichtigungen nur nach freiwilliger Zustimmung anzeigen. Geburtstagsfreigabe und Sichtbarkeit sind standardmäßig aus. Alter und Geburtsjahr bleiben verborgen. Persönliche Benachrichtigungen sind individuell wählbar.
+
+### Rollenabhängige Übersicht
+
+- Mitarbeiteranwesenheit, freiwillig freigegebene Geburtstage, Projekte, Termine und Aufgaben nur im erlaubten Umfang anzeigen. Auch Kennzahlen und Suchtreffer unterliegen denselben Rechten.
+- Die Übersicht zeigt nur verfügbare Module.
+
+### Projekte und Dokumente
+
+- Projekte anlegen und verwalten, Mitarbeiter und Teams zuordnen und Projektleiter festlegen. Aufgaben, Termine, Meilensteine und Fortschritt je Projekt darstellen.
+- Projektdateien mit Dokumentversionierung sowie getrennten Lese-, Schreib- und Verwaltungsrechten schützen. Beim Entfernen eines Mitglieds alle Projektzugriffe automatisch entziehen.
+- Projektmitgliedschaften und Aufgaben gemeinsam prüfen. Bei der versionierten Ablage Dateirechte und automatischen Rechteentzug testen.
+
+### Teamkalender
+
+- Persönliche Kalender sowie Team- und Projektkalender anbieten. Berechtigte Teamleiter dürfen für zugeordnete Mitarbeiter Termine erstellen.
+- Betroffene über neue und geänderte Termine informieren, Änderungen nachvollziehbar protokollieren und private Einträge schützen. Google Calendar später anbinden.
+- Tages-, Wochen- und Monatsansicht, Erinnerungen, Teamplanung und Änderungsverlauf ergänzen.
 
 ### Zeiterfassung
 
@@ -118,25 +58,34 @@ Die folgenden Anforderungen beschreiben den geplanten Funktionsumfang. Die fachl
 - Korrekturen beantragen und freigeben. Änderungen mit Zeitpunkt, Verantwortlichem und Begründung nachvollziehbar halten.
 - Berechtigte Zeiterfassungsadministratoren erhalten eine Anwesenheitsübersicht für ihren Zuständigkeitsbereich. Persönliche Sichtbarkeit darf die erforderliche Arbeitszeitverwaltung nicht verändern.
 - Arbeitszeitstatus und persönlicher Online- oder Messengerstatus bleiben unabhängig. Keine heimliche Aktivitätsüberwachung, Standortverfolgung oder Bildschirmaufzeichnung.
+- Buchungen und Abwesenheiten bilden die Grundlage für Korrekturverfahren, Monatsabschluss und Export.
 
 ### Interner Messenger
 
-- Eigenständige moderne Oberfläche mit funktionaler Orientierung an Cisco Jabber für Einzel-, Gruppen-, Team- und Projektchats.
+- Eigenständige Oberfläche mit funktionaler Orientierung an Cisco Jabber für Einzel-, Gruppen-, Team- und Projektchats.
 - Online- und Beschäftigtstatus, ungelesene Nachrichten, Desktopbenachrichtigungen, Dateianhänge und Nachrichtenhistorie unterstützen. Echtzeitkommunikation über WebSocket bereitstellen.
+- WebSocket-Verbindung und Wiederverbindung für Einzelchats prüfen. Gruppen, Projektkanäle und Anhänge gesondert absichern.
 
-### Teamkalender
+### Helpdesk
 
-- Persönliche Kalender sowie Team- und Projektkalender anbieten. Berechtigte Teamleiter dürfen für zugeordnete Mitarbeiter Termine erstellen.
-- Betroffene über neue und geänderte Termine informieren, Änderungen nachvollziehbar protokollieren und private Einträge schützen. Google Calendar später anbinden.
+- Kundenstammdaten, Kontakte, Ansprechpartner und Kommunikationshistorie verwalten.
+- Tickets mit automatischer Nummer, Priorität, Status, Fälligkeit, Kundenbezug, Historie, internen Notizen und Anhängen einführen.
+- Benachrichtigungszentrale, Antwortvorlagen, globale Suche und Verknüpfungen zu Aufgaben vorbereiten.
 
-### Projekte und Dokumente
+### Gmail
 
-- Projekte anlegen und verwalten, Mitarbeiter und Teams zuordnen und Projektleiter festlegen. Aufgaben, Termine, Meilensteine und Fortschritt je Projekt darstellen.
-- Projektdateien mit Dokumentversionierung sowie getrennten Lese-, Schreib- und Verwaltungsrechten schützen. Beim Entfernen eines Mitglieds alle Projektzugriffe automatisch entziehen.
+- Google OAuth 2.0 mit minimalen Berechtigungen und sicherer Tokenablage einführen.
+- E-Mails lesen, suchen, entwerfen, senden, beantworten und weiterleiten. Anhänge verwalten, Nachrichten Kunden zuordnen und in Aufgaben oder Tickets umwandeln.
 
-### Rollenabhängige Übersicht
+### Google Calendar und Google Tasks
 
-- Mitarbeiteranwesenheit, freiwillig freigegebene Geburtstage, Projekte, Termine und Aufgaben nur im erlaubten Umfang anzeigen. Auch Kennzahlen und Suchtreffer unterliegen denselben Rechten.
+- Bevorstehende Termine abrufen und Erstellen, Bearbeiten sowie Löschen mit Google Calendar synchronisieren. Private Kalendergrenzen erhalten.
+- Lokale und synchronisierte Aufgaben mit Prioritäten, Fälligkeiten, Status, Wiederholungen und Verweisen auf E-Mails und Tickets unterstützen.
+- Konflikte, Offlinebetrieb und Kontotrennung für beide Dienste prüfen.
+
+### Weitere Optionen
+
+- Mehrere Google-Konten, Wissensdatenbank, Auswertungen und Statistiken, Automatisierungsregeln sowie optionale KI-Integration separat bewerten.
 
 ## 7. Git-Workflow
 
