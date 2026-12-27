@@ -294,3 +294,13 @@ def test_contents_mismatch(sample, change):
     with pytest.raises(InventoryError) as error:
         validate_contents(*args, contents)
     assert str(error.value) == "Nutzdaten stimmen nicht mit dem Manifest überein."
+
+
+def test_tools_use_installed_service():
+    from deskflow import backup_inventory, workplace_backup
+    from tools import workplace_backup as legacy
+
+    assert validate_contents is backup_inventory.validate_contents
+    assert validate_inventory is backup_inventory.validate_inventory
+    assert legacy.backup_fixture is workplace_backup.backup_fixture
+    assert legacy.AgeAdapter is workplace_backup.AgeAdapter

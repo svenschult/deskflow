@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from tools.backup_inventory import (
+from deskflow.backup_inventory import (
     InventoryError,
     Report,
     _unique,
@@ -302,9 +302,12 @@ class FixtureAge:
         return run("age", "-d", "-i", self.key, data=data)
 
 
-def reference(profile, template):
+def reference(profile, template, demo=False):
     # Separater Sollstand vor dem Dienstaufruf, ohne Daten aus seinem Ergebnis.
-    files = {DB: profile.serialize(), SETTINGS: b'{"demonstration": false}'}
+    files = {
+        DB: profile.serialize(),
+        SETTINGS: json.dumps({"demonstration": demo}).encode(),
+    }
     info = {
         name: {"bytes": len(value), "sha256": hashlib.sha256(value).hexdigest()}
         for name, value in files.items()
@@ -314,24 +317,31 @@ def reference(profile, template):
     ).hexdigest()
 
 
-def test_workplace_backup(sample, profile):
-    from tools.workplace_backup import backup_fixture
+@pytest.mark.parametrize("demo", [False, True])
+def test_workplace_backup(sample, profile, demo):
+    from deskflow.workplace_backup import backup_fixture
 
     key, _, _, template = sample
-    trusted = reference(profile, template)
+    if demo:
+        profile.execute(
+            "INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)",
+            ("demonstration", "1"),
+        )
+        profile.commit()
+    trusted = reference(profile, template, demo)
     package = backup_fixture(
         profile, run=RUN, expected_sha256=trusted, age=FixtureAge(key)
     )
     target = {}
     restore_fixture(key, list(package.items()), trusted, target)
-    assert target == {"pc": ([("Probe",)], {"demonstration": False})}
+    assert target == {"pc": ([("Probe",)], {"demonstration": demo})}
 
 
 @pytest.mark.parametrize(
     "fault", ["hash", "manifest", "abort", "payload", "pending", "schema"]
 )
 def test_workplace_rejects(sample, profile, fault):
-    from tools.workplace_backup import backup_fixture
+    from deskflow.workplace_backup import backup_fixture
 
     key, _, _, template = sample
     trusted = reference(profile, template)
