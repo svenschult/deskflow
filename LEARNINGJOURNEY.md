@@ -145,3 +145,9 @@ Der Escape-Hinweis verwies auf die Zurück-Schaltfläche. Diese schloss das Fens
 Beim freiwilligen Verlassen bleibt die Seite jetzt bis zur Entscheidung erhalten. Die Rückfrage läuft ohne eigene Ereignisschleife. Der Zeitgeber und die Sitzungsprüfung bleiben aktiv. Bei einer Sperre setzt die Verwaltung zuerst den Sperrzustand und schließt danach die Dialoge. So kann eine ausstehende Antwort die Seite nicht erneut anzeigen.
 
 Die GUI-Tests prüfen Abbrechen und Verwerfen, die Rückkehr zum Arbeitsbereich, Escape, Fensterschließung, Rollenrechte und die Backend-Übersicht. Weitere Fälle simulieren Zeitablauf mit offenem Passwortdialog, Abmeldung, verweigerten Zugriff und Sitzungsverlust bei offener Rückfrage. Die Attrappe zählt Änderungsanfragen. Das Verwerfen sendet keine.
+
+## Vollständigkeit einer Sicherungsserie prüfen
+
+Ein vollständiges Manifest für einen einzelnen Arbeitsplatz verrät nicht, ob ein zweiter Arbeitsplatz fehlt. Der Prototyp vergleicht deshalb die gemeldeten Quellen mit einer getrennten Soll-Liste. Der Test entfernt nacheinander jede Quelle und prüft auch die umgekehrte Abweichung. Das Manifest muss zur betreffenden Quelle und zum vorgesehenen Lauf gehören.
+
+Doppelte JSON-Schlüssel können beim Aufbau eines Wörterbuchs verloren gehen. Der Prüfer vergleicht daher bereits beim Einlesen die Anzahl der Schlüssel-Wert-Paare mit der Zahl der eindeutigen Schlüssel. Die Tests decken auch unterschiedlich geschriebene JSON-Escapes für denselben Schlüssel ab. Ob die angegebenen Prüfsummen zu den Nutzdaten passen, bleibt einer späteren Prüfung vorbehalten.

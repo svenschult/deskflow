@@ -90,9 +90,31 @@ Die folgenden Zahlen sind Vorschläge für einen Pilotversuch. Fachverantwortlic
 
 Die Zuordnung orientiert sich an der [DSGVO](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32016R0679) und am [BSI IT-Grundschutz-Kompendium, Referenzausgabe 2023](https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/IT-GS-Kompendium/IT_Grundschutz_Kompendium_Edition2023.pdf?__blob=publicationFile&v=4). Vor der Freigabe sind Anwendbarkeit, Schutzbedarf und aktueller Stand zu prüfen. Das Konzept belegt weder Rechtskonformität noch eine Zertifizierung.
 
+## P0.2b im isolierten Versuch
+
+Der [Prototyp](../tools/backup_inventory.py) ist nur über Python aufrufbar. Er läuft außerhalb des Anwendungspakets. Weder Desktop noch Server oder Sicherungsskripte rufen ihn auf. Die Bezeichner, Grenzen und Dateiendungen dienen dem Versuch. Eine Festlegung des späteren Archivformats und des Werkzeugs erfordert eine eigene Freigabe.
+
+`validate_inventory(expected, observed)` erhält zwei voneinander getrennte UTF-8-JSON-Dokumente als Bytes. Im [Testbeispiel](../tests/test_backup_inventory.py) erzeugt `series()` die synthetischen Ausgangswerte. Im Projektverzeichnis führt `python -m pytest -q tests/test_backup_inventory.py` den Versuch aus. Das Werkzeug öffnet keine Dateien und erzeugt kein Protokoll.
+
+| Prüfung | Vorläufige Regel |
+| --- | --- |
+| Dokumente | Je höchstens 256 KiB. Genau `version` (Ganzzahl 1), `run` (32 kleine Hexadezimalzeichen) und `sources` (Objekt mit 1 bis 100 Quellen). Beide Dokumente müssen denselben Lauf und dieselben Quellen enthalten. Doppelte Schlüssel werden auch in verschachtelten Objekten abgewiesen. |
+| Soll-Liste | Jede Quellenkennung beginnt mit einem Kleinbuchstaben und besteht aus höchstens 32 ASCII-Kleinbuchstaben, Ziffern oder Bindestrichen. Ihr Wert ist das erwartete Profil. Die Soll-Liste ist unabhängig vorzugeben. Aus der gemeldeten Serie allein ließen sich fehlende Quellen nicht erkennen. |
+| Gemeldeter Bestand | Je Kennung genau `names` mit den gemeldeten Paketnamen und `manifest` mit dem simulierten Manifestinhalt. Die Liste enthält einmal `manifest.json.age` und jeden erwarteten Nutzdatennamen genau einmal. Nur exakte Namen sind erlaubt. Es gibt keine Pfadumwandlung. |
+| Manifest | Genau `version` (Ganzzahl 1), `run`, `source`, `profile`, `schema` und `files`. Lauf, Quelle und Profil müssen zur Soll-Liste passen. Unter `files` stehen ausschließlich die Nutzdaten des Profils. Ein Manifest beschreibt seine eigene Datei nicht. |
+| Nutzdaten | Je Name genau `bytes` als positive Ganzzahl und `sha256` als 64 kleine Hexadezimalzeichen. Für alle Quellen zusammen sind höchstens 32 GiB deklarierte Nutzdaten zulässig. |
+
+| Profil | Schema im Versuch | Erforderliche Nutzdaten und Höchstgröße |
+| --- | --- | --- |
+| `desktop` | `sqlite-2` | `local.sqlite3.age` bis 2 GiB und `settings.json.age` bis 64 KiB |
+| `settings` | `settings-1` | Nur `settings.json.age` bis 64 KiB, sofern keine lokale Datenbank erwartet wird |
+| `server` | `alembic-0002` | `server.dump.age` bis 8 GiB |
+
+Bei erfolgreicher Prüfung enthält `Report` nur die Anzahl der Quellen, die Anzahl der Nutzdateien und die deklarierte Gesamtgröße. Eine Abweichung führt zu `InventoryError` mit einer deutschen Meldung ohne übernommene Eingabewerte. Der Versuch kontrolliert ausschließlich die gemeldeten Metadaten. Er prüft weder vorhandene Dateien, tatsächliche Größen, Prüfsummenwerte, Tabelleninhalte, Herkunft oder Verschlüsselung noch die Wiederherstellbarkeit. Weitere Angaben des vollständigen Konzeptes wie Aufnahmezeitraum, Werkzeugstände, Ausschlüsse und der externe Nachweis sind in dieser Teilprüfung noch nicht enthalten.
+
 ## Reihenfolge der Umsetzung
 
-1. **P0.2b** definiert ausschließlich den Inventar- und Manifestprüfer mit Attrappen. Die Tests akzeptieren bekannte Profile, erkennen jede fehlende Quelle und weisen unzulässige Namen, doppelte Einträge, Größenüberschreitungen und unbekannte Versionen ab. Dafür sind keine neuen Abhängigkeiten erforderlich.
+1. **P0.2b** liegt als isolierter Inventar- und Manifestprüfer für synthetische Daten vor. Die Tests akzeptieren bekannte Profile, erkennen jede fehlende Quelle und weisen unzulässige Namen, doppelte Einträge, Größenüberschreitungen und unbekannte Versionen ab. Dafür sind keine neuen Abhängigkeiten erforderlich.
 2. **P0.2c** erprobt nach Werkzeugfreigabe ein einzelnes synthetisches Arbeitsplatzpaket. Die lokale Wiederherstellung einschließlich Einstellungen und alle einschlägigen Negativtests müssen auf einem zweiten Ziel bestehen. Die Prüfung auf Klartextreste schließt einen erzwungenen Abbruch ein.
 3. **P0.2d** ergänzt nach Laborfreigabe PostgreSQL mit synthetischen Konten. Der Wiederanlauf muss ohne bestehende Clusterrollen, ohne aktive Freigaben und mit nachgewiesenem Rechteentzug gelingen.
 4. **P0.2e** führt beide Pakete mit Betriebspaket, Offline-Kopie und Ersatzschlüssel zusammen. Erst ein unabhängiges Übungsprotokoll mit erreichten Zeitvorgaben, abgeschlossenen Negativtests und dokumentierter Entscheidung schließt P0.2 ab.

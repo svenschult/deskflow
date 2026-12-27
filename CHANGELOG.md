@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Ein isolierter Prototyp vergleicht synthetische Quellenlisten und Sicherungsmanifeste. Er erkennt fehlende Bestandteile, doppelte Einträge und unzulässige Größen oder Namen.
 - Vor dem Verlassen des Backends lassen sich ungespeicherte Rollen- und Serveränderungen prüfen und verwerfen. Eine Sicherheitssperre schließt auch die offene Rückfrage (DF-008).
 
 - Nach einem Verbindungsabbruch, einem Serverfehler oder einer unlesbaren Antwort beim Speichern bleibt der Hinweis auf den unklaren Ausgang neben dem Status der Abmeldung oder Backend-Sperre sichtbar (DF-007).
