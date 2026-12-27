@@ -189,3 +189,7 @@ Die vorhandene Umgebung fand auch aus einem fremden Ordner den ursprünglichen C
 ## P0.4b – Grenzen des simulierten Transports
 
 Mit HTTPX MockTransport lässt sich beobachten, ob der Client nach einer Weiterleitung eine zweite Anfrage sendet. Die Zertifikatsprüfung findet bei diesem Testtransport nicht statt. Deshalb kontrollieren wir zusätzlich die Parameter beim Erzeugen des HTTPX-Clients und simulieren Fehler im Verbindungsdialog. Ob der eingesetzte Server die richtige Zertifikatskette liefert, bleibt im Labor zu prüfen.
+
+## P0.4c – Welcher Code wurde gestartet?
+
+Die Starttests setzen den Quellpfad des Worktrees ausdrücklich. Deshalb haben wir das Wheel zusätzlich in einer eigenen Umgebung installiert und außerhalb des Projektordners gestartet. Die Dateien stimmten mit dem vorgesehenen Commit überein. Für den Container braucht es einen eigenen Vergleich, weil der Docker-Build die Serverquellen direkt kopiert.
