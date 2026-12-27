@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Ein fehlgeschlagener Paketbau lässt das bisherige Serverarchiv bis zum erfolgreichen Austausch unverändert (P0.4d).
 - Bei Aufgaben und Terminen bleiben zu lange Titel zur Korrektur im Dialog. Bisher konnte der Planer sie unbemerkt gekürzt speichern.
 - Die Testdokumentation beschreibt den Abgleich des Wheels und der installierten Dateien mit dem Quellstand (P0.4c).
 - Neue Clienttests prüfen zulässige Serveradressen, Einstellungen der Zertifikatsprüfung, Weiterleitungen und Fehlermeldungen im Verbindungsdialog (P0.4b).
