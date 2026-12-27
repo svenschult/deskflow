@@ -11,7 +11,15 @@ from fastapi.testclient import TestClient
 from deskflow.permissions import ADMIN, ROLES, STAFF, allowed_scope
 from deskflow.server.api import create_app
 from deskflow.server.db import database
-from deskflow.server.schema_v1 import accounts, metadata, sessions
+from deskflow.server.schema_v1 import (
+    accounts,
+    audit,
+    membership,
+    metadata,
+    roles,
+    sessions,
+    settings,
+)
 from deskflow.server.schema_v2 import approvals, credentials
 from deskflow.server.schema_v2 import metadata as extra
 from deskflow.server.security import bootstrap, verify
@@ -34,7 +42,6 @@ def api(tmp_path: Path) -> Iterator[tuple[TestClient, str, sa.Connection]]:
             conn.exec_driver_sql("PRAGMA foreign_keys=ON")
         metadata.create_all(engine)
         extra.create_all(engine)
-        from deskflow.server.schema_v1 import roles
 
         with engine.begin() as c:
             c.execute(
@@ -155,11 +162,7 @@ def test_user_lifecycle(api: tuple) -> None:
     assert login(client, new, "beispiel") == 200
     assert set(client.get("/api/v1/me").json()["roles"]) == set(data["roles"])
     assert client.put("/api/v1/me", json={"display": "Fiktiv"}).is_success
-    for path in ["users", "roles", "audit", "settings"]:
-        assert client.get("/api/v1/" + path).status_code == 403
-    assert (
-        client.put("/api/v1/users/1", json=data | {"roles": [ADMIN]}).status_code == 403
-    )
+    assert_admin_denied(client, c, 403, "Keine Berechtigung für diese Aktion.")
     assert (
         client.put("/api/v1/me", json={"display": "Demo", "id": 1}).status_code == 422
     )
@@ -352,7 +355,57 @@ def test_backend_change_and_recovery(api: tuple) -> None:
     assert client.post("/api/v1/backend/login", json={"password": key}).is_success
 
 
-@pytest.mark.parametrize("operation", ["remove", "disable", "revoke"])
+def assert_admin_denied(
+    client: TestClient, c: sa.Connection, status: int, detail: str
+) -> None:
+    def snapshot() -> list:
+        return [
+            c.execute(sa.select(table).order_by(*table.primary_key.columns)).all()
+            for table in (
+                accounts,
+                membership,
+                roles,
+                settings,
+                sessions,
+                approvals,
+                credentials,
+                audit,
+            )
+        ]
+
+    uid = c.scalar(sa.select(accounts.c.id).where(accounts.c.username == "admin"))
+    assert uid is not None
+    target = f"users/{uid}"
+    account = {
+        "username": "probe",
+        "display": "Probe",
+        "active": True,
+        "roles": [ADMIN],
+    }
+    password = {"password": secrets.token_urlsafe(24)}
+    before = snapshot()
+    for method, path, body in [
+        ("GET", "users", None),
+        ("POST", "users", account | password),
+        ("PUT", target, account),
+        ("POST", target + "/revoke", None),
+        ("PUT", target + "/reset", password),
+        ("GET", "roles", None),
+        ("PUT", f"roles/{STAFF}", {"permissions": []}),
+        ("GET", "settings", None),
+        ("PUT", "settings", {"title": "Probe", "hours": 1}),
+        ("GET", "audit", None),
+    ]:
+        response = client.request(method, "/api/v1/" + path, json=body)
+        assert response.status_code == status, (method, path)
+        assert response.json() == {"detail": detail}, (method, path)
+        if snapshot() != before:
+            pytest.fail(f"Unerwartete Änderung nach {method} {path}")
+
+
+@pytest.mark.parametrize(
+    "operation", ["remove", "disable", "revoke", "missing", "locked"]
+)
 def test_admin_revocation(api: tuple, operation: str) -> None:
     client, pw, c = api
     login(client, pw)
@@ -374,15 +427,27 @@ def test_admin_revocation(api: tuple, operation: str) -> None:
     login(client, new, "other")
     key = unlock(client, new)
     path = f"/api/v1/users/{uid}"
+    assert client.get("/api/v1/users").status_code == 200
+    if operation in ("missing", "locked"):
+        if operation == "missing":
+            del client.headers["X-DeskFlow-Backend"]
+        else:
+            assert client.post("/api/v1/backend/lock").is_success
+        assert client.get("/api/v1/me").is_success
+        assert_admin_denied(client, c, 403, "Backend gesperrt.")
+        return
     if operation == "revoke":
         assert client.post(path + "/revoke", headers=headers).is_success
     else:
         updates = {"roles": [STAFF]} if operation == "remove" else {"active": False}
         assert client.put(path, json=data | updates, headers=headers).is_success
-    assert client.get("/api/v1/users").status_code == 401
+    assert_admin_denied(client, c, 401, "Sitzung ungültig oder abgelaufen.")
+    if operation == "disable":
+        assert login(client, new, "other") == 401
     assert len(c.execute(sa.select(approvals)).all()) == 1
     if operation == "remove":
         assert login(client, new, "other") == 200
+        assert_admin_denied(client, c, 403, "Keine Berechtigung für diese Aktion.")
         assert (
             client.post("/api/v1/backend/login", json={"password": key}).status_code
             == 403

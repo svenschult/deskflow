@@ -52,6 +52,15 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 ### P0.3 Datenschutz und Rechte je Verarbeitung
 
+**P0.3a im lokalen Test geprüft.** In `tests/test_server.py` prüfen `test_user_lifecycle` und `test_admin_revocation` über FastAPI zehn Verwaltungsoperationen. Dazu gehören Konten auflisten, anlegen und bearbeiten, Sitzungen widerrufen, Kennwörter zurücksetzen, Rollen und Konfiguration lesen und ändern sowie das Audit lesen.
+
+- HTTP 403 bei Mitarbeiter- und Teamleiterrolle zusammen, nach Neuanmeldung als Mitarbeiter sowie bei fehlender oder gesperrter Backend-Freigabe trotz gültiger Administratorsitzung.
+- HTTP 401 für die alte Sitzung nach Entzug der Administratorrolle, Kontodeaktivierung oder Sitzungswiderruf. Die Neuanmeldung am deaktivierten Konto scheitert ebenfalls.
+- Jede Ablehnung liefert im Antwortkörper nur die erwartete Fehlermeldung. Der Test vergleicht danach Konten, Mitgliedschaften, Rollen, Konfiguration, Sitzungen, Backend-Freigaben, Backend-Zugangsdaten und Audit mit dem Ausgangsstand.
+
+Der Nachweis gilt für synthetische Daten in temporärem SQLite. PostgreSQL, gleichzeitige Rechteänderungen und fachliche Zugriffe auf einzelne Kundendatensätze bleiben offen.
+
+
 Vor P1 für jede Datenklasse Zweck, Rechtsgrundlage, Empfänger, Speicherort, Frist, Auskunft, Berichtigung und Löschung dokumentieren. Zuständigkeit für Vorfälle und Prüfung einer Datenschutz-Folgenabschätzung festlegen. Protokolle auf erforderliche Ereignisse begrenzen, Zugriffe darauf regeln und Fristen automatisiert testen. Lokale Dateirechte und Geräteschutz auch für temporäre Exporte prüfen.
 
 **Abnahme** mit zwei getrennten Teams, Mehrfachrollen, einem gesperrten Konto und entzogener Mitgliedschaft. Server prüft jede Aktion und jedes Objekt anhand eigener Zuordnungen. Fehlende Zuordnung verweigert Zugriff auch auf Suche, Zähler, Exporte, Dateien und spätere Echtzeitereignisse. Ein synthetischer Auskunfts- und Löschfall umfasst alle Speicherorte und die Wiederherstellung aus P0.2.
@@ -89,6 +98,7 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 | --- | --- | --- | --- |
 | P0.1 und P1 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung dokumentiert Rollenmatrix, Ablehnungen und Sitzungsentzug je Version. | DF-004 bis DF-006 mit Attrappen geprüft, Betriebsnachweis offen |
 | P0.2 | Art. 32 DSGVO und CON.1, CON.3 | Betrieb legt Inventar, Schlüsselverfahren und gemessenen Wiederanlauf einschließlich Negativtests vor. | Komplettnachweis fehlt |
+| P0.3a | Art. 25 und 32 DSGVO sowie ORP.4 | Entwicklung prüft mit `assert_admin_denied` je Verwaltungsoperation Status, Antwortkörper und unveränderte Tabellen. | Lokal mit SQLite geprüft, Betriebsnachweis offen. Keine Konformitätsaussage. |
 | P0.3 | Art. 5, 6, 12 bis 22, 30, 35 DSGVO und CON.2 | Fachverantwortliche und Datenschutz prüfen Verarbeitungsverzeichnis, Fristen, Betroffenenanfragen und Risikobewertung. | Offen |
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
 | P2 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung weist je Integration Einwilligungs- beziehungsweise Berechtigungsstatus, Entkopplung und Datenminimierung nach. | Geplant |

@@ -157,3 +157,7 @@ Doppelte JSON-Schlüssel können beim Aufbau eines Wörterbuchs verloren gehen. 
 Der Wechsel per Pfeiltaste löste direkt den Neuaufbau der Berechtigungsliste aus. Damit verschwand die bisherige Auswahl, bevor das Backend den Entwurf prüfen konnte. Nun bleibt die angezeigte Rolle während der Rückfrage maßgeblich. Beim Zurückstellen des Auswahlfeldes sind dessen Signale kurz blockiert, damit keine zweite Rückfrage entsteht.
 
 Ein Test ändert die Rechte der Rolle Mitarbeiter und wählt Teamleiter. Nach Abbrechen und ausdrücklich bestätigtem Speichern kontrolliert die HTTP-Attrappe Zielrolle und übertragene Rechte. Beim Verwerfen erscheinen ausschließlich die Rechte der Zielrolle. Weitere Fälle prüfen, dass Sperren, Zeitablauf, Abmelden und erkannter Zugriffsverlust die Rückfrage schließen. Der Wechsel arbeitet mit dem geladenen Rollenstand. Gleichzeitige Änderungen durch andere Administratoren waren nicht Teil der Prüfung.
+
+## P0.3a – Sitzungsverlust und fehlende Rechte unterscheiden
+
+Nach dem Sperren des Backends bleibt das eigene Profil erreichbar. Die Verwaltungsrouten weisen dieselbe Sitzung auch mit der alten Freigabe ab (403). Beim Entzug der Administratorrolle wird dagegen die bisherige Sitzung ungültig (401). Erst die erneute Anmeldung zeigt, ob die neue Rolle tatsächlich weniger darf. Deshalb prüfen wir beide Zustände und vergleichen nach jeder Ablehnung die synthetischen Tabellendaten.
