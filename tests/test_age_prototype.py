@@ -3,13 +3,21 @@
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
 
-from tools.backup_inventory import InventoryError, Report, validate_contents
+from tools.backup_inventory import (
+    InventoryError,
+    Report,
+    _unique,
+    validate_contents,
+    validate_inventory,
+)
 
 BIN = os.environ.get("DESKFLOW_TEST_AGE_BIN")
 pytestmark = pytest.mark.skipif(not BIN, reason="Geprüftes age-Testverzeichnis fehlt")
@@ -61,19 +69,26 @@ def sample():
         yield key, other, encrypted, manifest
 
 
-def check(key, encrypted, manifest):
+def check(key, encrypted, manifest, target=None):
     package = {"names": ["manifest.json.age", *encrypted], "manifest": manifest}
     observed = json.dumps(
         {"version": 1, "run": RUN, "sources": {"pc": package}}
     ).encode()
     if set(encrypted) != set(DATA) or any(len(v) > 100_000 for v in encrypted.values()):
         raise InventoryError("Unerwarteter Testbestand.")
+    validate_inventory(PLAN, observed)
     # Erst nach erfolgreichem Prozessende sind auch die letzten Blöcke geprüft.
     plain = {
         name: run("age", "-d", "-i", key, data=value)
         for name, value in encrypted.items()
     }
-    return validate_contents(PLAN, observed, {"pc": plain})
+    report = validate_contents(PLAN, observed, {"pc": plain})
+    if target is not None:
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.deserialize(plain[DB])
+            rows = db.execute("SELECT title FROM tasks").fetchall()
+        target["pc"] = (rows, json.loads(plain[SETTINGS]))
+    return report
 
 
 def test_age_roundtrip(sample):
@@ -113,3 +128,139 @@ def test_age_rejects(sample, case):
     with pytest.raises(InventoryError) as error:
         check(key, encrypted, manifest)
     assert str(error.value) == expected
+
+
+MANIFEST, SETTINGS, DB = "manifest.json.age", "settings.json.age", "local.sqlite3.age"
+
+
+def workplace(sample, title="Probe"):
+    key, _, _, template = sample
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE tasks(title TEXT)")
+        db.execute("INSERT INTO tasks VALUES (?)", (title,))
+        db.commit()
+        data = {DB: db.serialize(), SETTINGS: b'{"filter":"Alle"}'}
+    files = {
+        name: {"bytes": len(value), "sha256": hashlib.sha256(value).hexdigest()}
+        for name, value in data.items()
+    }
+    raw = json.dumps({**template, "files": files}).encode()
+    # Separater Sollwert aus der Testquelle vor dem Verpacken.
+    trusted = hashlib.sha256(raw).hexdigest()
+    recipient = run("age-keygen", "-y", key).decode().strip()
+    entries = [
+        (name, run("age", "-r", recipient, data=value))
+        for name, value in {MANIFEST: raw, **data}.items()
+    ]
+    return trusted, entries
+
+
+def restore_fixture(key, entries, trusted, target):
+    if (
+        target
+        or len(entries) != 3
+        or {n for n, _ in entries} != {MANIFEST, DB, SETTINGS}
+    ):
+        raise InventoryError("Unerwartetes Testziel oder Paket.")
+    encrypted = dict(entries)
+    cipher = encrypted.pop(MANIFEST)
+    if len(cipher) > 100_000:
+        raise InventoryError("Manifest zu groß.")
+    raw = run("age", "-d", "-i", key, data=cipher)
+    if hashlib.sha256(raw).hexdigest() != trusted:
+        raise InventoryError("Sollwert fehlt oder weicht ab.")
+    try:
+        manifest = json.loads(raw.decode(), object_pairs_hook=_unique)
+    except ValueError:
+        manifest = None
+    check(key, encrypted, manifest, target)
+
+
+def test_manifest_independent_reference(sample):
+    key = sample[0]
+    trusted, entries = workplace(sample)
+    foreign, replacement = workplace(sample, "Fremd")
+    target = {}
+    with pytest.raises(InventoryError, match="Sollwert"):
+        restore_fixture(key, replacement, trusted, target)
+    assert target == {}
+    for digest, package, title in [
+        (trusted, entries, "Probe"),
+        (foreign, replacement, "Fremd"),
+    ]:
+        restored = {}
+        restore_fixture(key, package, digest, restored)
+        assert restored == {"pc": ([(title,)], {"filter": "Alle"})}
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "absent_hash",
+        "wrong_hash",
+        "damaged",
+        "truncated",
+        "schema",
+        "duplicate_field",
+        "missing",
+        "extra",
+        "duplicate",
+        "renamed",
+        "swapped",
+        "wrong_bytes",
+        "short_payload",
+        "duplicate_manifest",
+    ],
+)
+def test_manifest_no_partial_result(sample, case):
+    key = sample[0]
+    trusted, entries = workplace(sample)
+    cipher = entries[0][1]
+    payload = entries[-1][1]
+    if case in ("absent_hash", "wrong_hash"):
+        trusted = None if case == "absent_hash" else "0" * 64
+    elif case in ("damaged", "truncated"):
+        entries[0] = (
+            MANIFEST,
+            cipher[:-1] + (bytes([cipher[-1] ^ 1]) if case == "damaged" else b""),
+        )
+    elif case in ("schema", "duplicate_field"):
+        raw = run("age", "-d", "-i", key, data=cipher)
+        raw = (
+            raw.replace(b"sqlite-2", b"sqlite-9")
+            if case == "schema"
+            else b'{"version":1,' + raw[1:]
+        )
+        trusted = hashlib.sha256(raw).hexdigest()
+        entries[0] = (
+            MANIFEST,
+            run("age", "-r", run("age-keygen", "-y", key).strip(), data=raw),
+        )
+    elif case == "missing":
+        entries.pop()
+    elif case == "extra":
+        entries.append(("extra.age", payload))
+    elif case == "duplicate":
+        entries.append(entries[-1])
+    elif case == "duplicate_manifest":
+        entries.append(entries[0])
+    elif case == "renamed":
+        entries[-1] = "other.age", payload
+    elif case == "swapped":
+        entries[1:] = [(DB, payload), (SETTINGS, entries[1][1])]
+    elif case == "wrong_bytes":
+        entries[-1] = (
+            SETTINGS,
+            run(
+                "age",
+                "-r",
+                run("age-keygen", "-y", key).strip(),
+                data=b'{"filter":"Test"}',
+            ),
+        )
+    else:
+        entries[-1] = SETTINGS, payload[:-1]
+    target = {}
+    with pytest.raises(InventoryError):
+        restore_fixture(key, entries, trusted, target)
+    assert target == {}
