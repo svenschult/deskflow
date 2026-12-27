@@ -584,20 +584,29 @@ def test_demo_mode_hides_local_data_and_does_not_save_examples(
     assert not window.messages
 
 
-def test_email_columns(database: Database) -> None:
+@pytest.mark.parametrize(
+    ("source_table", "expected"),
+    [
+        ("emails", {"subject", "sender", "received_at", "unread", "id"}),
+        ("tickets", {"number", "title", "status", "id"}),
+    ],
+)
+def test_overview_columns(
+    database: Database, source_table: str, expected: set[str]
+) -> None:
     database.initialize()
-    # Die ID wird nur für die Sortierung bei gleichem Empfangszeitpunkt gelesen.
+    # Beide Abfragen lesen die interne ID für die Sortierung.
     columns = set()
 
     def observe(action, table, column, schema, source):
-        if action == sqlite3.SQLITE_READ and table == "emails":
+        if action == sqlite3.SQLITE_READ and table == source_table:
             columns.add(column)
         return sqlite3.SQLITE_OK
 
     with database.transaction() as connection:
         connection.set_authorizer(observe)
         database._snapshot(connection)
-    assert columns == {"subject", "sender", "received_at", "unread", "id"}
+    assert columns == expected
 
 
 def test_overview_reads_local_metrics(
@@ -611,7 +620,7 @@ def test_overview_reads_local_metrics(
     database.initialize()
     database.save_task(Task(title="Prüfung", due_on=date(2026, 12, 10)))
     with database.transaction(write=True) as connection:
-        connection.execute(
+        email_id = connection.execute(
             """INSERT INTO emails (subject, sender, received_at, body, provider, account_id, collection_id, external_id)
             VALUES (?, ?, ?, ?, 'test', 'konto', 'ordner', 'extern')""",
             (
@@ -620,10 +629,14 @@ def test_overview_reads_local_metrics(
                 "2026-12-11T08:30:00",
                 marker,
             ),
-        )
+        ).lastrowid
+        connection.execute("INSERT INTO customers (id, name) VALUES (41, 'Testfirma')")
+        connection.execute("""INSERT INTO contacts (id, name, email, customer_id)
+                            VALUES (52, 'Testkontakt', 'probe@example.invalid', 41)""")
         connection.execute(
-            "INSERT INTO tickets (number, title) VALUES (?, ?)",
-            ("DF-1", "Fiktive Anfrage"),
+            """INSERT INTO tickets (number, title, status, customer_id, contact_id, email_id)
+            VALUES ('DF-1', 'Fiktive Anfrage', 'in_bearbeitung', 41, 52, ?)""",
+            (email_id,),
         )
     widget = MainWindow(date(2026, 12, 11), settings, database=database)
     widget.show()
@@ -634,6 +647,15 @@ def test_overview_reads_local_metrics(
         assert widget.overview.metrics["Aufgaben"].value.text() == "1"
         assert "1 überfällig" in widget.overview.summary.text()
         assert "Fiktive Rückfrage · E-Mails" in widget.search_results
+        assert "Fiktive Anfrage · Tickets" in widget.search_results
+        (ticket,) = widget.snapshot.tickets
+        assert ticket.number == "DF-1" and ticket.status == "in_bearbeitung"
+        assert (ticket.customer_id, ticket.contact_id, ticket.email_id) == (
+            None,
+            None,
+            None,
+        )
+        assert ticket.id is None
         (mail,) = widget.snapshot.emails
         assert mail.sender == "kontakt@example.invalid"
         assert mail.received_at == datetime(2026, 12, 11, 8, 30)
@@ -644,6 +666,10 @@ def test_overview_reads_local_metrics(
         with database.transaction() as connection:
             row = connection.execute("SELECT body, external_id FROM emails").fetchone()
             assert tuple(row) == (marker, "extern")
+            links = connection.execute(
+                "SELECT customer_id, contact_id, email_id FROM tickets"
+            ).fetchone()
+            assert tuple(links) == (41, 52, email_id)
     finally:
         widget.close()
 

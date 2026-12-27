@@ -173,3 +173,7 @@ Die lokale Übersicht zeigt Betreff, Absender, Datum und Lesestatus. Die SQLite-
 ## P0.3d – Spaltenzugriffe der Übersicht prüfen
 
 Ein markierter Nachrichtentext war im Datenstand des Hauptfensters vorhanden, obwohl die Oberfläche ihn nicht anzeigte. Ein zweiter Test erfasst über die SQLite-Schnittstelle die gelesenen Spalten. So fällt auch eine spätere Abfrage auf, die den Text erst nach dem Lesen verwirft. Die interne ID sortiert Nachrichten mit gleicher Empfangszeit und bleibt außerhalb der übergebenen Daten.
+
+## P0.3e – Ticketverweise in der Übersicht
+
+Erst ein Ticket mit gesetzten Verweisen zeigte im Hauptfenster, dass alle drei Fremdschlüssel im Speicher ankamen. Bei einem unverknüpften Ticket wären die Felder ohnehin leer gewesen. Der Test kontrolliert deshalb nach dem Öffnen des Fensters auch, dass die ursprünglichen Verweise in SQLite erhalten sind.

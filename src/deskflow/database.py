@@ -207,7 +207,9 @@ class Database:
             ) from error
         tickets = tuple(
             SupportTicket(**dict(row))
-            for row in connection.execute("SELECT * FROM tickets ORDER BY id DESC")
+            for row in connection.execute(
+                "SELECT number, title, status FROM tickets ORDER BY id DESC"
+            )
         )
         demo = connection.execute(
             "SELECT value FROM settings WHERE key = ?", ("demonstration",)
