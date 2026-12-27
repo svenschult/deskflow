@@ -201,3 +201,50 @@ Das Qt-Eingabefeld zählte UTF-16-Codeeinheiten. Bei 99 Buchstaben, einem Kalend
 ## Gleiche Länge, anderer Inhalt
 
 Zwei fiktive Quellen liefern gleich lange Bytefolgen für denselben logischen Dateinamen. Der Test vertauscht eine davon. Die Metadatenprüfung bleibt erfolgreich, der Inhaltsabgleich erkennt die Abweichung anhand der Prüfsumme. Ob das Manifest selbst vertrauenswürdig ist, muss unabhängig geprüft werden.
+
+# Entwicklungsstand nach 0.3.0 – Fehler und Prüfnachweise
+
+Der Abgleich bis `7740093` verbindet die bisherigen Erfahrungsberichte mit [Fehlerliste](KNOWN_ISSUES.md), [Änderungsprotokoll](CHANGELOG.md) und [Roadmap](docs/ENTWICKLUNGSROADMAP.md). Die Commitangaben nennen den Stand mit dem jeweiligen Beleg. Historische Laborergebnisse gelten nur für die damals geprüfte Umgebung.
+
+## Belege zu DF-001 bis DF-009
+
+DF-001 und DF-002 stehen in [test_deskflow.py](tests/test_deskflow.py), DF-003 bis DF-009 in [test_remote.py](tests/test_remote.py). Im Projektverzeichnis lässt sich beispielsweise mit `python -m pytest -q tests/test_remote.py -k first_vault_read` die erste Leseprüfung mit Attrappen wiederholen.
+
+| Fall | Entscheidende Beobachtung und Korrektur | Test und Commit | Grenze |
+| --- | --- | --- | --- |
+| DF-001 | Erst die Farbe des automatisch gefüllten Inhalts beseitigte die helle Fläche. | `test_navigation_surface` · `22f4b2f` | Geprüfte Größen und Farbschemata |
+| DF-002 | Nach dem Aufnahmeabbruch blieb eine Datei gesperrt. Das Werkzeug wartet beim Schließen auf Hintergrundaufträge. | `test_demo_shutdown` · `22f4b2f` | Der Aufräumtest identifiziert den damaligen Sperrinhaber nicht. |
+| DF-003 | Das abhängige Fenster verdeckte den Arbeitsbereich. Die Rückkehr aktiviert das unabhängige Hauptfenster. | `test_backend_window`, Fall `return` · `8e6dd46` | Fokus unter Windows separat prüfen. |
+| DF-004 | Ein Schreibfehler übersprang den Widerruf. Auch bei gescheiterter erster Leseprüfung dient das gerade empfangene Token einmalig dem Widerruf. | `test_vault_failure`, `test_first_vault_read` · `ac48bf4` | Ohne Bestätigung kann die Serversitzung fortbestehen. |
+| DF-005 | Ein Löschfehler verhinderte die lokale Abmeldung. Die Sperre erfolgt jetzt vor dem Löschversuch. | `test_vault_failure` · `ac48bf4` | Bereinigung über einen Neustart hinweg offen |
+| DF-006 | Die Ablehnung einer Anfrage ließ die Verwaltung sichtbar. Der gemeinsame Sperrzustand verhindert auch die Anzeige verspäteter Antworten. | `test_backend_window`, Fälle `missing`, `read`, `expired`, `late` · `ac48bf4` | Erkennung beim nächsten betroffenen Zugriff |
+| DF-007 | Die Sperrmeldung verdrängte den unklaren Speicherstand. Beide Hinweise bleiben erhalten. | `test_interrupted_change`, `test_uncertain_write`, `test_backend_window` mit `write_expired` · `bdfe920` | Vor erneutem Speichern den Serverstand prüfen. |
+| DF-008 | Die Rückkehr nutzte den Sperrablauf und verwarf den Entwurf. Beim freiwilligen Verlassen fragt die Verwaltung jetzt nach. | `test_backend_window`, Fälle mit `dirty` · `0d754f4` | Eine Sicherheitssperre verwirft weiterhin sofort. |
+| DF-009 | Die Rollenwahl baute die Liste zu früh neu auf. Erst nach der Entscheidung wechselt die angezeigte Rolle. | `test_role_change` · `28a69a4` | Parallele Änderungen anderer Administratoren offen |
+
+## Weitere Fehler mit Auswirkungen auf Sicherheit und Daten
+
+| Befund | Beleg und Ergebnis | Grenze |
+| --- | --- | --- |
+| Wiederholte Backend-Sperre erzeugte ein Ereignis ohne gültige Freigabe. | [test_server.py](tests/test_server.py), `test_backend_bound_to_personal_session` · `2a87972`. Die transaktionale Prüfung weist den zweiten Versuch mit 403 ab. | Der Statuscode allein zählt keine Audit-Einträge. |
+| Interne Ausnahme mit Testkennwort erreichte die ASGI-Grenze. | `test_internal_error` in derselben Datei · `5e13b03`. Die Middleware liefert eine neutrale Antwort. Der Test kontrolliert auch Rücknahme des Testeintrags und Protokollausgabe. | Fehler nach Antwortbeginn und externe Protokolle offen |
+| Die Mailübersicht las den Nachrichtentext mit. | `1ab61bf` begrenzt die Abfrage auf Anzeigefelder und Sortierung. Der Text fehlt im Fensterdatenstand. | Der gespeicherte Text bleibt erhalten. |
+| Die Ticketübersicht übernahm drei ungenutzte Verweise. | `6a25c3a` übergibt nur Nummer, Titel und Status. Wie bei der Mailübersicht prüfen `test_overview_columns` und `test_overview_reads_local_metrics` in [test_deskflow.py](tests/test_deskflow.py) Spaltenzugriffe und Ergebnis. | Keine Löschung der Verknüpfungen |
+| Qt kürzte Titel vor der Längenprüfung. | `test_planner_preserves_long_title` in derselben Datei · `730eeda`. 101 Zeichen bleiben zur Korrektur erhalten, 100 einschließlich Kalender-Emoji werden einmal gespeichert. | Lokale Aufgaben und Termine mit Qt ohne sichtbares Fenster |
+
+## P0.4d – Das letzte vollständige Übertragungspaket erhalten
+
+Das Öffnen von `local/deskflow.tar.gz` zum Schreiben kürzte das bisherige Archiv bereits vor der Prüfung der letzten Quelle. Eine fehlende Datei, ein symbolischer Link oder ein Schreibabbruch hinterließ damit ein unvollständiges Ergebnis. Zwei weitere Fälle blieben unbemerkt. Die feste Liste der Bereitstellungsdateien umging den Git-Index. Außerdem konnte ein beim Schreiben ausgelassener Eintrag trotz gültiger Prüfsumme des Teilarchivs fehlen.
+
+Seit `b06cfef` prüft [package.py](deployment/package.py) die Auswahl im Git-Index und liest die zugelassenen Quellen vor dem Schreiben. Es vergleicht Namen und Inhalte im temporären Nachbararchiv mit den eingelesenen Daten. Erst danach ersetzt es das Ziel atomar und gibt die Prüfsumme aus.
+
+`python -m pytest -q tests/test_package.py` prüft in einer künstlichen Git-Arbeitskopie den Erfolgsfall (`test_package`) und sechs Fehlerfälle (`test_package_preserves_previous`). Auch bei gesperrtem Ziel blieb das alte Archiv bytegleich. Ohne Vorgänger blieb das Verzeichnis bei Fehlern leer. Geprüft wurde unter Linux. Windows-Dateisperren, Stromausfall und tatsächliche Übertragung bleiben offen. Die Auswahl prüft keine lokalen Inhaltsänderungen gegen einen freigegebenen Commit.
+
+## Erkenntnisse aus Entwicklung und Prüfablauf
+
+- **Aufnahme und Bereinigung getrennt untersuchen.** Die feste Wartezeit führte zum Zugriff auf einen fehlenden Datenstand. Die spätere Dateisperre ist ein eigener Befund. Der historische Aufnahmebericht (`60b4a1e`) dokumentiert auch die fehlenden Schriftzeichen und die Grenzen der Ursachenanalyse.
+- **Betriebsart im richtigen Profil prüfen.** Der kurze Einstellungsaufruf verwendete unter Windows die Registrierung. Mit weitergereichter Einstellungsinstanz prüft `test_mode_switch_without_data_transfer` in [test_deskflow.py](tests/test_deskflow.py) den Wechsel über eine temporäre INI-Datei (`22f4b2f`). Das ist kein Test eines echten Benutzerprofils.
+- **Geladenen Stand ermitteln.** Der alte Container trotz erfolgreicher Statusantwort ist im Abschnitt „Versionskontrolle bei der Bereitstellung“ belegt (`7b38912`). Die interne Ursache bleibt offen. Beim Desktop zeigte ein identischer Versionsstring auf einen anderen Checkout. `test_application_starts` prüft den Modulpfad (`d50f5ac`). Der getrennte [Wheel-Vergleich](docs/TESTING.md#wheel-lokal-prüfen) prüft installierte Dateien (`da2afbe`). Keiner dieser Desktopnachweise prüft das laufende Serverabbild.
+- **Aufgaben nach ID auswählen.** Schon der Neustarttest `test_planner_privacy` (`7e5c5d8`) musste die veränderte Sortierung berücksichtigen. Beim neuen Filter kann sogar derselbe Titel zu zwei IDs gehören. `test_task_filter` (`7740093`) prüft am Desktop, dass Bearbeiten und Löschen die sichtbare ID treffen. Nach Abschluss verschwindet die letzte überfällige Aufgabe und die Aktionen sind gesperrt. Der Filterwechsel selbst greift weder auf SQLite zu noch ändert er die Übersichtszähler. Das ist eine Vorsorgeprüfung der neuen Funktion. Eine frühere Fehlbuchung wurde dabei nicht beobachtet.
+
+Künftig erhält jede reproduzierte Fehlerbehebung hier eine Notiz mit Symptom, Ursache oder offener Frage, reproduzierbarem Prüfweg, Korrektur, Ergebnis und verbleibender Grenze. Änderungen für Nutzer gehören zusätzlich ins Änderungsprotokoll, offene Einschränkungen und nachzuverfolgende Fälle in die Fehlerliste.
