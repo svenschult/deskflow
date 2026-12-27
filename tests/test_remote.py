@@ -184,6 +184,9 @@ def test_desktop_session(tmp_path: Path, role: str) -> None:
         "read",
         "expired",
         "late",
+        "write_timeout",
+        "write_expired",
+        "write_missing",
     ],
 )
 def test_backend_window(
@@ -222,10 +225,17 @@ def test_backend_window(
         if path.endswith("/backend/setup"):
             unlocks.append("setup")
             return httpx.Response(200, json={"approval": grant, "permissions": rights})
+        if reason.startswith("write_") and request.method == "PUT":
+            writes.append(path)
+            if reason == "write_missing":
+                vault.values.clear()
+            raise httpx.ReadTimeout(token)
         if path.endswith("/users"):
             assert request.headers["X-DeskFlow-Backend"] == grant
             return httpx.Response(200, json={"users": []})
         if path.endswith("/backend/lock"):
+            if reason == "write_expired":
+                return httpx.Response(401, text=token)
             locked.append(request.headers["X-DeskFlow-Backend"] == grant)
             if reason == "offline":
                 raise httpx.ConnectError("Testabbruch")
@@ -266,6 +276,25 @@ def test_backend_window(
     tiles.tiles["Benutzer- und Mitarbeiterverwaltung"].click()
     wait(backend)
     assert isinstance(backend.page.widget(), Directory)
+    if reason.startswith("write_"):
+        writes = []
+        backend.call("PUT", "users/1", lambda _: pytest.fail("Unerwarteter Erfolg"), {})
+        for _ in range(300):
+            QTest.qWait(10)
+            if not window.backend:
+                break
+        assert not window.backend and window.centralWidget().isEnabled()
+        assert writes == ["/api/v1/users/1"]
+        assert "Ausgang unklar" in window.message.text()
+        assert token not in window.message.text()
+        if reason != "write_timeout":
+            assert not client.logged and not window.user
+            expected = "abgelaufen" if reason == "write_expired" else "nicht bestätigt"
+            assert expected in window.message.text()
+        window.logout()
+        wait(window)
+        window.close()
+        return
     if reason in ("missing", "read", "expired", "late"):
         from threading import Event
 
@@ -553,3 +582,122 @@ def test_first_vault_read(failure: str, online: bool, caplog) -> None:
     client.logout()
     assert calls == ["login", "logout"]
     assert ("nicht bestätigt" in message) == (not online)
+
+
+@pytest.mark.parametrize(
+    "error", [httpx.ReadTimeout, httpx.RemoteProtocolError, 408, 504, 503]
+)
+def test_interrupted_change(tmp_path, error, monkeypatch):
+    app = QApplication.instance() or QApplication(
+        ["deskflow", "-platform", "offscreen"]
+    )
+    marker = secrets.token_urlsafe(32)
+    calls = []
+
+    def handle(request):
+        path = request.url.path.split("/")[-1]
+        calls.append((request.method, path))
+        if path == "status" and len(calls) > 1:
+            return httpx.Response(200, json={"status": "ok"})
+        if path == "login":
+            return httpx.Response(200, json={"token": marker})
+        if path == "me" and request.method == "GET":
+            return httpx.Response(
+                200,
+                json={
+                    "username": "demo",
+                    "display": "Demo",
+                    "roles": [STAFF],
+                    "permissions": sorted(BASE),
+                },
+            )
+        if isinstance(error, int):
+            return httpx.Response(error, text=marker)
+        raise error(marker)
+
+    client = Client(DEFAULT, Vault(), httpx.MockTransport(handle))
+    window = RemoteWindow(
+        QSettings(str(tmp_path / "test.ini"), QSettings.IniFormat), client
+    )
+    window.show()
+    app.processEvents()
+    monkeypatch.setattr("deskflow.connection.Client", lambda _: client)
+    dialog = ConnectionDialog(window, True, DEFAULT, window.colors)
+    dialog.show()
+    dialog.test.click()
+    wait(dialog)
+    assert (
+        dialog.test.isEnabled() and dialog.save.isEnabled() and dialog.mode.isEnabled()
+    )
+    assert marker not in dialog.status.text()
+    assert calls == [("GET", "status")]
+    first = dialog.status.text()
+    dialog.test.click()
+    wait(dialog)
+    assert dialog.status.text() == "Server erreichbar."
+    dialog.reject()
+    window.sign_in()
+    wait(window)
+    assert window.user
+    results = []
+    window.call("PUT", "me", results.append, {"display": "Beispiel"})
+    wait(window)
+    assert not results and not window.user and window.username.isEnabled()
+    assert calls.count(("PUT", "me")) == 1
+    message = window.message.text()
+    assert "Ausgang unklar" in message and "nicht bestätigt" in message
+    assert marker not in message
+    if error is httpx.ReadTimeout or error in (408, 504):
+        assert "Zeitüberschreitung" in first
+    window.close()
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [("POST", "users"), ("PUT", "me"), ("PATCH", "items/1"), ("DELETE", "items/1")],
+)
+@pytest.mark.parametrize("response", ["server", "format", "json"])
+def test_uncertain_write(method, path, response):
+    marker = secrets.token_urlsafe(32)
+    writes = []
+
+    def handle(request):
+        if request.url.path.endswith("/login"):
+            return httpx.Response(200, json={"token": marker})
+        if request.method == "GET":
+            return httpx.Response(200, json={"must_change": True})
+        writes.append(request.method)
+        if response == "server":
+            return httpx.Response(503, text=marker)
+        if response == "format":
+            return httpx.Response(
+                200, json={"id": marker} if path == "users" else [marker]
+            )
+        return httpx.Response(200, text=marker)
+
+    client = Client(DEFAULT, Vault(), httpx.MockTransport(handle))
+    client.login({})
+    with pytest.raises(ClientError, match="Ausgang unklar") as caught:
+        client.request(method, path)
+    assert writes == [method] and marker not in str(caught.value)
+    assert caught.value.__context__ is None
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("GET", "me"),
+        ("POST", "login"),
+        ("POST", "logout"),
+        ("POST", "backend/login"),
+        ("POST", "backend/lock"),
+    ],
+)
+def test_no_write_hint_for_session_or_read(method, path):
+    def handle(request):
+        return httpx.Response(503)
+
+    client = Client(DEFAULT, Vault(), httpx.MockTransport(handle))
+    with pytest.raises(ClientError) as caught:
+        client._send(method, path, {})
+    assert caught.value.status == 503 and "Ausgang unklar" not in str(caught.value)

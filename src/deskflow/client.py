@@ -152,6 +152,14 @@ class Client:
         data: dict | None = None,
         params: dict | None = None,
     ) -> dict:
+        hint = ""
+        if method in ("POST", "PUT", "PATCH", "DELETE") and path not in (
+            "login",
+            "logout",
+            "backend/login",
+            "backend/lock",
+        ):
+            hint = " Ausgang unklar. Vor dem erneuten Speichern den aktuellen Stand prüfen."
         try:
             ca = os.environ.get("DESKFLOW_CA_FILE")
             with httpx.Client(
@@ -168,6 +176,10 @@ class Client:
                     params=params,
                     headers=headers,
                 )
+            if r.status_code in (408, 504):
+                raise httpx.TimeoutException("Zeitüberschreitung")
+            if r.is_server_error:
+                raise ClientError("Serverfehler." + hint, r.status_code)
             if not r.is_success:
                 msg = {
                     401: "Anmeldung fehlgeschlagen oder Sitzung abgelaufen.",
@@ -183,8 +195,12 @@ class Client:
                     r.status_code,
                 )
             result = r.json()
-            if not isinstance(result, dict):
-                raise ClientError("Unerwartete Serverantwort.")
+            if not isinstance(result, dict) or (
+                method == "POST"
+                and path == "users"
+                and type(result.get("id")) is not int
+            ):
+                raise ClientError("Unerwartete Serverantwort." + hint)
             if (
                 path == "me"
                 and method == "GET"
@@ -206,9 +222,11 @@ class Client:
                 if not required <= result.keys():
                     raise ClientError("Serverantwort unvollständig.")
             return result
+        except httpx.TimeoutException:
+            message = "Zeitüberschreitung bei der Serveranfrage."
         except (httpx.HTTPError, ValueError, OSError):
-            error = ClientError("Serverantwort oder Verbindung prüfen.")
-        raise error
+            message = "Serverantwort oder Verbindung prüfen."
+        raise ClientError(message + hint)
 
     def _vault_call(self, operation, session: _Session, *args):
         try:

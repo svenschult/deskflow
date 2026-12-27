@@ -391,7 +391,7 @@ class RemoteWindow(QMainWindow):
 
         self.worker.start(work, done)
 
-    def logout(self, notice: str = "Abgemeldet") -> None:
+    def logout(self, notice: str = "") -> None:
         self.leaving = True
         self.timer.stop()
         if self.backend:
@@ -401,7 +401,8 @@ class RemoteWindow(QMainWindow):
 
         def done(data: dict, error: ClientError | None) -> None:
             self.centralWidget().setEnabled(True)
-            self.message.setText(str(error) if error else notice)
+            status = str(error) if error else "Abgemeldet"
+            self.message.setText(f"{notice} {status}".strip())
 
         self.worker.start(self.client.logout, done)
 

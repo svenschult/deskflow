@@ -58,3 +58,7 @@ In 0.3.0 verhinderte ein Fehler beim Löschen des Tokens das Zurücksetzen des l
 ## DF-006: Verlorener Zugriff bei laufender Sitzung
 
 Die Nachprüfung des Entwicklungsstands nach DF-004 und DF-005 zeigte, dass bei einem Lesefehler oder fehlenden Token der gemeinsame Anmeldestatus aktiv bleiben konnte. Eine bereits geöffnete Verwaltung konnte weiterhin Daten anzeigen. Im korrigierten Entwicklungszweig beenden beide Fenster den geschützten Zugriff bei der nächsten betroffenen Anfrage. Ohne lesbares Token ist ein Widerruf auf dem Server nicht bestätigt. Die Sitzung kann dort bis zum Ablauf gültig bleiben. Mit simuliertem Lesefehler, fehlendem Eintrag, Status 401 und verzögerter Antwort geprüft.
+
+## DF-007: Unklarer Speicherstand nach Verbindungsabbruch
+
+Im Entwicklungsstand `ac48bf4` ersetzte die Meldung über die Backend-Sperre oder den fehlenden Serverwiderruf die ursprüngliche Fehlermeldung. Nach einer unterbrochenen Profil- oder Kontenänderung war dadurch nicht erkennbar, dass die Änderung bereits gespeichert sein konnte. Im Zweig `fix/verbindungsfehler` bleiben beide Hinweise erhalten. Geprüft wurden simulierte Abbrüche, Zeitüberschreitungen, HTTP 503, ungültiges JSON, unerwartete Antworttypen und ein Sitzungsverlust beim Widerruf der Backend-Freigabe. Den tatsächlichen Stand müssen Nutzer vor einer erneuten Änderung prüfen.

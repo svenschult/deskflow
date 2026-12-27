@@ -630,3 +630,32 @@ def test_database_lock_does_not_block_navigation(
         assert widget.snapshot is not None
     finally:
         widget.close()
+
+
+def test_local_editor_retries_only_on_submit(window, monkeypatch):
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    original = window.database.save_task
+    attempts = []
+
+    def save(record):
+        attempts.append(record.title)
+        if len(attempts) == 1:
+            raise OSError("Interner Testmarker")
+        return original(record)
+
+    monkeypatch.setattr(window.database, "save_task", save)
+    window.open_creation("Aufgaben")
+    editor = window._dialog
+    editor.title.setText("Erster Entwurf")
+    editor.submit.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert editor.isVisible() and editor.submit.isEnabled()
+    assert editor.title.text() == "Erster Entwurf"
+    assert editor.error.isVisible() and "Testmarker" not in editor.error.text()
+    assert attempts == ["Erster Entwurf"] and not window.database.snapshot().tasks
+    editor.title.setText("Geprüfter Entwurf")
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert [t.title for t in window.database.snapshot().tasks] == ["Geprüfter Entwurf"]
+    assert attempts == ["Erster Entwurf", "Geprüfter Entwurf"]

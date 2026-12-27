@@ -86,6 +86,8 @@ Die [Entwicklungsroadmap](docs/ENTWICKLUNGSROADMAP.md) ordnet die nächsten Schr
 
 Fehlt das Sitzungstoken später bei einer geschützten Anfrage oder lässt es sich nicht lesen, sperrt DeskFlow den Arbeitsbereich und die Verwaltung. Ohne Token kann der Client den Serverwiderruf nicht anfordern.
 
+Bei einer Zeitüberschreitung lässt sich die Verbindung über „Verbindung testen“ erneut prüfen. Auch bei einem Serverfehler oder einer unlesbaren Antwort kann das Ergebnis einer Änderung offenbleiben. Erscheint nach einer Änderung „Ausgang unklar“, kann der Server die Änderung bereits übernommen haben. Nach der erneuten Anmeldung oder Backend-Freigabe zuerst den aktuellen Stand prüfen. DeskFlow wiederholt die Änderung nicht automatisch.
+
 Ein Hinweis auf einen unbestätigten Widerruf bedeutet, dass die Sitzung auf dem Server noch gültig sein kann. Bei ausstehender Bereinigung vor dem Schließen den Anmeldespeicher prüfen und die Anmeldung im selben Fenster erneut versuchen. Nach einem Neustart kann ein zurückgebliebener Eintrag eine manuelle Bereinigung erfordern. DeskFlow verwendet ihn bei einer neuen Anmeldung nicht wieder.
 
 ## Sicherheit und Datenschutz

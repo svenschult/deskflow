@@ -129,3 +129,11 @@ Die erste Leseprüfung gehört noch zur Anmeldung. Gibt der Speicher nach erfolg
 Bei DF-006 reichte es nicht aus, nur die aktuelle Anfrage abzulehnen. Beide Fenster verwenden eigene Hintergrundaufträge. Deshalb prüfen sie den gemeinsamen Sitzungsstatus erneut, bevor sie Ergebnisse anzeigen. Ein Test hält eine Antwort aus der Verwaltung zurück, lässt im Hauptfenster die Sitzung ablaufen und gibt die Antwort erst danach frei. Die Anmeldeseite bleibt sichtbar und die zurückgehaltenen Daten gelangen nicht zur Anzeige.
 
 Fehlermeldungen des Speichers und des HTTP-Transports können vertrauliche Inhalte enthalten. Der Client erzeugt eigene Meldungen und löst die bereinigten Fehler außerhalb der ursprünglichen Ausnahmebehandlung aus. Tests mit synthetischen Markern prüfen Meldung, Ausnahmeverkettung und Protokollausgabe.
+
+## Rückmeldung nach einer unterbrochenen Änderung
+
+Eine Zeitüberschreitung sagt nichts darüber aus, ob der Server eine Änderung gespeichert hat. Im Profil überschrieben Fehler beim anschließenden Abmelden den ursprünglichen Hinweis. In der Verwaltung ersetzte die Rückmeldung zur Sperre den Fehler. Beide Ergebnisse werden jetzt zusammen angezeigt. Das gilt auch, wenn beim Widerruf der Backend-Freigabe die Sitzung abgelaufen oder der lokale Eintrag verschwunden ist.
+
+Eine erfolgreiche HTTP-Antwort kann unlesbares JSON oder einen unerwarteten Datentyp enthalten. Der Client prüft auf ein JSON-Objekt und bei der Kontoanlage zusätzlich auf eine ganzzahlige Kennung. Die Prüfung deckt keine vollständige inhaltliche Validierung aller Antwortfelder ab. Auch bei einem Serverfehler bleibt das Ergebnis einer Änderung offen. Lesezugriffe, An- und Abmeldung sowie die Anmeldung und Sperre der Verwaltung erhalten keinen Speicherhinweis.
+
+Die Tests zählen die Schreibanfragen und prüfen, dass bei einem Abbruch keine Erfolgsmeldung ausgelöst wird. Der Verbindungstest lässt sich nach einer Zeitüberschreitung von Hand wiederholen. Der lokale Aufgaben-Editor behielt bei einem simulierten Fehler vor dem Schreiben den Entwurf bei. Erst der nächste Klick speicherte die überarbeitete Aufgabe einmal. Dafür war keine Änderung am Datenbankauftrag erforderlich.

@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Nach einem Verbindungsabbruch, einem Serverfehler oder einer unlesbaren Antwort beim Speichern bleibt der Hinweis auf den unklaren Ausgang neben dem Status der Abmeldung oder Backend-Sperre sichtbar (DF-007).
 - Die Anmeldung bleibt bei einem Schreibfehler oder einer fehlgeschlagenen ersten Leseprüfung im Anmeldespeicher gesperrt. DeskFlow versucht, die soeben erstellte Sitzung auf dem Server zu beenden (DF-004).
 - Auch bei Löschfehlern erlischt der lokale Zugriff einschließlich der Backend-Freigabe. DeskFlow meldet einen unbestätigten Serverwiderruf und eine ausstehende lokale Bereinigung getrennt (DF-005).
 - Ein fehlendes oder unlesbares Sitzungstoken und eine abgelaufene Sitzung sperren beide Fenster. Verspätete Antworten öffnen die geschützte Ansicht nicht erneut (DF-006).
