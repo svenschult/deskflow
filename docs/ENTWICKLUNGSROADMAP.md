@@ -60,6 +60,13 @@ Pfade ohne Verzeichnisangabe beziehen sich auf `src/deskflow/`.
 
 Der Nachweis gilt für synthetische Daten in temporärem SQLite. PostgreSQL, gleichzeitige Rechteänderungen und fachliche Zugriffe auf einzelne Kundendatensätze bleiben offen.
 
+**P0.3b – Protokollschutz.** `test_audit_privacy` prüft in `tests/test_server.py` erfolgreiche und fehlgeschlagene Anmeldungen, Backend-Freigabe, Profiländerung, ungültige Eingaben und den verweigerten Audit-Zugriff nach Sperre. In den geprüften Fehlerantworten, Audit-Daten und erfassten Python-Protokollen erschienen weder die markierten Eingaben noch Kennwörter, Sitzungstoken oder Freigabewerte. Erfolgreiche Anmeldungen liefern das jeweilige Geheimnis bestimmungsgemäß an den Client.
+
+Bei einer simulierten unerwarteten Ausnahme erreichte der Fehlertext samt Testkennwort die ASGI-Grenze. Die HTTP-Middleware antwortet jetzt vor Beginn der Antwort mit einer neutralen Meldung (500) und protokolliert nur einen festen Fehlerhinweis. Der simulierte Datenbankfehler behält die bisherige Antwort (503). `test_internal_error` prüft auch den Transaktionsabbruch.
+
+Audit-Einträge enthalten ID, Zeitpunkt, Ereignis und gegebenenfalls handelnde und betroffene Konto-ID. Diese Bezüge bleiben personenbezogen. Der Betreiber muss Zweck und Rechtsgrundlage, Leserechte, Auswertung, Schutz vor Änderungen, Aufbewahrung und Löschverfahren einschließlich Sicherungen festlegen und nachweisen. P0.3b legt keine Frist fest und löscht keine Einträge. Server-, Proxy- und Dienstprotokolle sowie Fehler nach Beginn der Antwort sind separat im isolierten Betrieb zu prüfen.
+
+
 
 Vor P1 für jede Datenklasse Zweck, Rechtsgrundlage, Empfänger, Speicherort, Frist, Auskunft, Berichtigung und Löschung dokumentieren. Zuständigkeit für Vorfälle und Prüfung einer Datenschutz-Folgenabschätzung festlegen. Protokolle auf erforderliche Ereignisse begrenzen, Zugriffe darauf regeln und Fristen automatisiert testen. Lokale Dateirechte und Geräteschutz auch für temporäre Exporte prüfen.
 
@@ -99,6 +106,7 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 | P0.1 und P1 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung dokumentiert Rollenmatrix, Ablehnungen und Sitzungsentzug je Version. | DF-004 bis DF-006 mit Attrappen geprüft, Betriebsnachweis offen |
 | P0.2 | Art. 32 DSGVO und CON.1, CON.3 | Betrieb legt Inventar, Schlüsselverfahren und gemessenen Wiederanlauf einschließlich Negativtests vor. | Komplettnachweis fehlt |
 | P0.3a | Art. 25 und 32 DSGVO sowie ORP.4 | Entwicklung prüft mit `assert_admin_denied` je Verwaltungsoperation Status, Antwortkörper und unveränderte Tabellen. | Lokal mit SQLite geprüft, Betriebsnachweis offen. Keine Konformitätsaussage. |
+| P0.3b | Art. 5 Abs. 1 lit. c und e, Art. 25 und 32 DSGVO sowie OPS.1.1.5 | Entwicklung prüft synthetische Marker in Audit, Fehlerantwort und Python-Protokoll. Betrieb dokumentiert Berechtigungen, Fristen und Löschtest. | FastAPI-Testclient mit SQLite geprüft. Betriebsnachweise offen, keine Konformitätsaussage. |
 | P0.3 | Art. 5, 6, 12 bis 22, 30, 35 DSGVO und CON.2 | Fachverantwortliche und Datenschutz prüfen Verarbeitungsverzeichnis, Fristen, Betroffenenanfragen und Risikobewertung. | Offen |
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
 | P2 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung weist je Integration Einwilligungs- beziehungsweise Berechtigungsstatus, Entkopplung und Datenminimierung nach. | Geplant |

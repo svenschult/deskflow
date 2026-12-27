@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -58,7 +59,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def protect(request: Request, call_next):
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:  # noqa: BLE001 - letzte Grenze vor dem ASGI-Server
+            # Ausnahmetexte können Eingaben enthalten und im Serverprotokoll landen.
+            logging.getLogger(__name__).error(
+                "Unerwarteter Fehler bei einer API-Anfrage."
+            )
+            return error(500, "Anfrage konnte nicht verarbeitet werden.")
         response.headers["Cache-Control"] = "no-store"
         return response
 

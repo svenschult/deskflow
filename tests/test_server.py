@@ -1,3 +1,4 @@
+import logging
 import os
 import secrets
 from collections.abc import Iterator
@@ -452,3 +453,93 @@ def test_admin_revocation(api: tuple, operation: str) -> None:
             client.post("/api/v1/backend/login", json={"password": key}).status_code
             == 403
         )
+
+
+def test_audit_privacy(api: tuple, caplog: pytest.LogCaptureFixture) -> None:
+    client, pw, c = api
+    caplog.set_level(logging.DEBUG)
+    name = "synthetische.probe"
+    wrong = secrets.token_urlsafe(24)
+    profile = "Vertraulicher Testname"
+    errors = []
+
+    def rejected(response, status: int) -> None:
+        assert response.status_code == status
+        assert response.headers["cache-control"] == "no-store"
+        assert set(response.json()) == {"detail"}
+        errors.append((response.text, dict(response.headers)))
+
+    for username in ("admin", name):
+        rejected(
+            client.post(
+                "/api/v1/login", json={"username": username, "password": wrong}
+            ),
+            401,
+        )
+    assert errors[0][0] == errors[1][0]
+    rejected(
+        client.post(
+            "/api/v1/login",
+            json={"username": name, "password": wrong, "extra": profile},
+        ),
+        422,
+    )
+    assert login(client, pw) == 200
+    token = client.headers["Authorization"].split()[1]
+    key = unlock(client, pw)
+    approval = client.headers["X-DeskFlow-Backend"]
+    assert client.put("/api/v1/me", json={"display": profile}).is_success
+    rejected(client.post("/api/v1/backend/login", json={"password": wrong}), 403)
+    events = client.get("/api/v1/audit").json()["events"]
+    assert all(set(row) == {"id", "at", "actor", "event", "target"} for row in events)
+    labels = [row["event"] for row in events]
+    assert labels.count("Anmeldung fehlgeschlagen") == 2
+    assert {
+        "Anmeldung erfolgreich",
+        "Backend-Anmeldung erfolgreich",
+        "Backend-Authentifizierung fehlgeschlagen",
+        "Profil geändert",
+    } <= set(labels)
+    assert client.post("/api/v1/backend/lock").is_success
+    rejected(client.get("/api/v1/audit"), 403)
+    rows = c.execute(sa.select(audit)).all()
+    outputs = str((events, rows, errors, caplog.text))
+    if any(
+        value in outputs for value in (name, wrong, profile, pw, token, key, approval)
+    ):
+        pytest.fail("Vertraulicher Testwert in Audit, Fehlerantwort oder Protokoll")
+
+
+@pytest.mark.parametrize(
+    ("failure", "status", "detail"),
+    [
+        (sa.exc.SQLAlchemyError, 503, "Datenbank vorübergehend nicht verfügbar."),
+        (RuntimeError, 500, "Anfrage konnte nicht verarbeitet werden."),
+    ],
+)
+def test_internal_error(
+    api: tuple,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    failure,
+    status: int,
+    detail: str,
+) -> None:
+    client, pw, c = api
+    before = c.execute(sa.select(audit).order_by(audit.c.id)).all()
+    caplog.set_level(logging.DEBUG)
+
+    def fail(conn, *args):
+        conn.execute(audit.insert().values(at=1, event="Testeintrag"))
+        raise failure("Internes Testdetail " + pw)
+
+    monkeypatch.setattr("deskflow.server.api.login", fail)
+    response = client.post("/api/v1/login", json={"username": "admin", "password": pw})
+    assert c.execute(sa.select(audit).order_by(audit.c.id)).all() == before
+    assert response.status_code == status
+    assert response.json() == {"detail": detail}
+    assert response.headers["cache-control"] == "no-store"
+    if status == 500:
+        assert "Unerwarteter Fehler bei einer API-Anfrage." in caplog.text
+    if pw in caplog.text or "Internes Testdetail" in caplog.text:
+        pytest.fail("Interne Fehlerdetails im Protokoll")

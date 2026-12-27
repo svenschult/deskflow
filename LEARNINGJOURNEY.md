@@ -161,3 +161,7 @@ Ein Test ändert die Rechte der Rolle Mitarbeiter und wählt Teamleiter. Nach Ab
 ## P0.3a – Sitzungsverlust und fehlende Rechte unterscheiden
 
 Nach dem Sperren des Backends bleibt das eigene Profil erreichbar. Die Verwaltungsrouten weisen dieselbe Sitzung auch mit der alten Freigabe ab (403). Beim Entzug der Administratorrolle wird dagegen die bisherige Sitzung ungültig (401). Erst die erneute Anmeldung zeigt, ob die neue Rolle tatsächlich weniger darf. Deshalb prüfen wir beide Zustände und vergleichen nach jeder Ablehnung die synthetischen Tabellendaten.
+
+## P0.3b – Fehlertexte an der Servergrenze
+
+Im Anmeldetest enthielt eine simulierte Ausnahme ein synthetisches Kennwort. Der Testclient erhielt die Ausnahme trotz der vorhandenen Fehlerbehandlung für Datenbank- und Eingabefehler. Deshalb fängt die HTTP-Middleware unerwartete Ausnahmen vor Beginn der Antwort ab. Der feste Protokollhinweis bewahrt die Information, dass eine Anfrage fehlgeschlagen ist. Die genaue Ursache lässt sich daraus allein nicht ermitteln. Für die Diagnose müssen wir den Fehler mit Testdaten nachstellen.
