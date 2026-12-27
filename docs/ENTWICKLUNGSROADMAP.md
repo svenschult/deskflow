@@ -95,6 +95,8 @@ Im getrennten Labor die automatische Zertifikatserneuerung einrichten und die Se
 
 **P0.4c – [Wheel lokal geprüft](TESTING.md#wheel-lokal-prüfen).** Im Linux-Test stimmten die 40 Paketdateien mit dem Quellstand überein. Desktop und Serverfabrik ließen sich aus der getrennten Installation laden. Die Windows-Installation und der Abgleich des tatsächlich eingesetzten Serverimages bleiben offen.
 
+**P0.4 – [Erneute Paketprüfung für 251311a](TESTING.md#p04--paketabnahme-des-kandidaten-251311a).** Linux-Wheel, installierte Filter nach Neustart und Serverstatus im TestClient geprüft. Der separate TLS-Versuch auf Loopback bestätigte zwei erfolgreiche und drei abgelehnte Verbindungen. Die Betriebsabnahme mit Windows, PostgreSQL und echter Zielinfrastruktur sowie die Wiederherstellung bleiben offen.
+
 **P0.4d – Lokales Übertragungspaket.** `tests/test_package.py` prüft anhand synthetischer Quellen Auswahl, Archivinhalt, SHA-256 und Fehler vor dem Austausch. Die [Übertragung](DEPLOYMENT.md) und der Austausch unter Windows bleiben separat zu prüfen.
 
 Nach P0.1 bis P0.3 auf frischem Windows-Testsystem gemäß [Installation](INSTALLATION.md) Desktopstart, Update, Rückkehr zur vorherigen Version und erneuten Start mit erhaltenen Testdaten prüfen. Abhängigkeiten und Paketstand nachvollziehbar festhalten. Im getrennten Labor PostgreSQL-Migrationen, gleichzeitige Änderungen, TLS-Erneuerung, Firewall, minimale Dienstrechte und Neustart prüfen. Die installierte Version mit dem freigegebenen Paket vergleichen, da laut Fehlerliste bereits ein alter Paketstand trotz erfolgreicher Statusantwort ausgeliefert wurde.

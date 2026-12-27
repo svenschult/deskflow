@@ -22,6 +22,21 @@ Die ursprünglichen Prüfläufe umfassten zunächst 59 und später 63 Tests. Bei
 | `tests/test_remote.py` | Simulierter Anmeldespeicher und HTTP-Transport, Anmeldung, Abmeldung, Rollenansichten, Einstellungen, Adressen, Trennung der Server und Verbindungsfehler |
 | `tests/test_server.py` | Authentifizierung, Fehlversuche, individuelle Salts, Sitzungsablauf, Sperrung, Passwortwechsel, Rollen, Objektregeln, Konfiguration und Transaktionen |
 
+## P0.4 – Paketabnahme des Kandidaten 251311a
+
+Die Prüfbasis `1b767ad` ergänzt gegenüber `251311a011052783dd3a33889a479550d44a3de2` nur die Release-Vorbereitung. Für den erneuten Linux-Lauf wurde der vollständige Git-Baum von `251311a` mit `git archive` in ein leeres temporäres Verzeichnis exportiert. Dort entstand mit `uv build --wheel --python 3.13` das Wheel `deskflow-0.3.0-py3-none-any.whl`. SHA-256 dieses einzelnen Builds ist `15a48988addac43f5b8fc9ea8d5d781c39273c6753564bb79d80ad8fd2b39598`.
+
+1. In einer getrennten Umgebung mit Python 3.13.5 das Wheel und die deklarierten Abhängigkeiten einschließlich `server` und `dev` installieren. `uv pip check` bestätigte 50 kompatible Pakete. Das Archiv hatte weder doppelte Einträge noch ZIP-Prüffehler. Die Namenslisten und Bytes aller 34 Python-Module, fünf PNG-Dateien und einer ICO-Datei stimmten in Git, Wheel und Installation überein. Name, Version und GUI-Einstieg `deskflow = deskflow.app:main` entsprachen der Projektdatei.
+2. Außerhalb des Quellbaums mit isoliertem Python-Suchpfad, temporärem Benutzerprofil, INI-Einstellungen und Qt offscreen starten. Die temporäre Prüfroutine kontrollierte den Import aus der Wheel-Umgebung, das Symbol und die angezeigte Version. Sie startete über `runpy` zuerst das Modul und in einem zweiten Prozess den erzeugten Linux-Starter. Über die Dialoge entstanden eine gestern fällige Testaufgabe und ein Termin von gestern 23 Uhr bis heute 1 Uhr. Beide blieben nach dem Neustart erhalten. In beiden Läufen ergaben die vier Filter in Menüfolge bei Aufgaben 1, 1, 0, 1 und bei Terminen 1, 1, 0, 0 Treffer.
+3. Die installierte Serverfabrik mit SQLite im Arbeitsspeicher und FastAPI-TestClient lieferte für `GET /api/v1/status` HTTP 200 und `{"status":"ok"}`. Es lief kein DeskFlow-Serverdienst.
+4. Vom Projektstamm mit dem Interpreter der Wheel-Umgebung ohne gesetzten Quellpfad, `DESKFLOW_TEST_URL` oder `DESKFLOW_CA_FILE` die Suite ausführen. Alle 246 Tests bestanden mit einer Starlette-Warnung zur HTTPX-Integration. Ruff und Formatprüfung bestanden. Die Starttests setzen in Kindprozessen ausdrücklich den Quellpfad. Der Inventarprüfer stammt aus dem Projekt. Schritt 2 belegt den installierten Desktop separat.
+
+### TLS auf Loopback
+
+Ein zusätzlicher manueller Versuch nutzte den installierten `Client` mit `DESKFLOW_CA_FILE` und einer kurzlebigen TLS-Attrappe auf `127.0.0.1` mit dynamischem Port. OpenSSL 3.5.10 erzeugte temporäre Testzertifikate nach dem Erweiterungsmuster aus [install.sh](../deployment/install.sh). Das Skript selbst wurde nicht ausgeführt.
+
+Mit passendem IP-Eintrag und vertrauter Test-CA erreichte genau eine Statusanfrage die Attrappe. Das galt auch bei einem neu ausgestellten Zertifikat derselben CA mit neuem Schlüssel. Bei fremder Vertrauenswurzel, abweichendem IP-Eintrag oder abgelaufenem Zertifikat scheiterte jeweils der Handshake ohne HTTP-Anfrage. Der Client zeigte über seine Fehlerschnittstelle nur „Serverantwort oder Verbindung prüfen.“ Die fünf Fälle gehören nicht zur Pytest-Zahl. DNS-Namen, Windows-Vertrauen, automatischer Wechsel, Proxy und PostgreSQL bleiben im getrennten Labor zu prüfen.
+
 ## Wheel lokal prüfen
 
 P0.4c wurde in einer getrennten Linux-Umgebung mit Python 3.13.5 und setuptools 84.2.1 geprüft. Ausgangspunkt war Commit `5eedf788c993ee8f416f41ddc1135220019cb855`. Das Wheel `deskflow-0.3.0-py3-none-any.whl` blieb im temporären Verzeichnis. Seine SHA-256-Prüfsumme war `dea199e71ff38ecf55d56c09b3254fbf8172bbd57d1670c95995b3a8c2262150`. Sie kennzeichnet diesen einzelnen Build. Zeitstempel und Werkzeugstände können den Wert bei einem erneuten Build verändern.

@@ -252,3 +252,7 @@ Künftig erhält jede reproduzierte Fehlerbehebung hier eine Notiz mit Symptom, 
 ## Testumgebung beim Kalenderfilter
 
 In der neuen Linux-Testumgebung ließ sich das Hauptfenster über den Quellpfad laden. Beim Programmstart fehlten jedoch die Paketmetadaten für die Versionsabfrage in `app.py`. Deshalb scheiterten `test_mode_switch_without_data_transfer`, `test_application_starts` und `test_planner_privacy` mit `PackageNotFoundError`. Nach der editierbaren Installation des lokalen Projekts ohne weitere Abhängigkeiten bestanden alle 246 Tests. Das war ein Einrichtungsfehler. Der separate Qt-Test `test_appointment_filter` prüft vorsorglich Tagesgrenzen und die Zuordnung gleichnamiger Termine. Der Lauf mit Qt ohne sichtbares Fenster ersetzt keine Windows-Prüfung.
+
+## TLS-Testaufbau bei der Paketabnahme
+
+Der erste lokale Positivtest scheiterte schon beim Handshake. Die Gegenprüfung mit dem Python-Standardkontext meldete die fehlende Schlüsselnutzung der künstlichen CA. Mit `keyUsage=critical,keyCertSign,cRLSign` wie im vorhandenen Labormuster gelang die Verbindung. Beim Aufbau des Ablaufzeitfalls verwarf OpenSSL 3.5.10 die Angabe `-days -1`. Erst explizite Gültigkeitsgrenzen am 1. und 2. Januar 2020 erzeugten den gewünschten abgelaufenen Testnachweis. Die korrigierte [Loopback-Prüfung](docs/TESTING.md#tls-auf-loopback) benötigte keine Änderung am Client und keine Abschaltung der Zertifikatsprüfung.
