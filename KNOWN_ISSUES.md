@@ -62,3 +62,7 @@ Die Nachprüfung des Entwicklungsstands nach DF-004 und DF-005 zeigte, dass bei 
 ## DF-007: Unklarer Speicherstand nach Verbindungsabbruch
 
 Im Entwicklungsstand `ac48bf4` ersetzte die Meldung über die Backend-Sperre oder den fehlenden Serverwiderruf die ursprüngliche Fehlermeldung. Nach einer unterbrochenen Profil- oder Kontenänderung war dadurch nicht erkennbar, dass die Änderung bereits gespeichert sein konnte. Im Zweig `fix/verbindungsfehler` bleiben beide Hinweise erhalten. Geprüft wurden simulierte Abbrüche, Zeitüberschreitungen, HTTP 503, ungültiges JSON, unerwartete Antworttypen und ein Sitzungsverlust beim Widerruf der Backend-Freigabe. Den tatsächlichen Stand müssen Nutzer vor einer erneuten Änderung prüfen.
+
+## DF-008: Ungespeicherte Änderungen beim Verlassen des Backends
+
+Im Stand `bdfe920` schloss „Zurück zum Arbeitsbereich“ das Backend trotz geänderter Servereinstellungen ohne Rückfrage. Der Entwicklungszweig `fix/sperrhinweise` fragt vor dem freiwilligen Verlassen bei geänderten Servereinstellungen oder Rollenrechten nach. Mit Qt ohne sichtbares Fenster und simulierten Antworten geprüft. Bei einer Sicherheitssperre gehen ungespeicherte Eingaben weiterhin verloren. Die Rückfrage gilt nicht für die Auswahl einer anderen Rolle innerhalb der Rollenansicht.

@@ -110,7 +110,7 @@ class RemoteWindow(QMainWindow):
         self.timer.stop()
         self.user = {}
         if self.backend and not self.backend.locked:
-            self.backend.close()
+            self.backend.lock()
         for dialog in self.findChildren(QDialog):
             dialog.reject()
         self.nav.hide()
@@ -348,7 +348,10 @@ class RemoteWindow(QMainWindow):
         dialog.deleteLater()
 
     def ping(self) -> None:
-        if not self.worker.busy and not QApplication.activeModalWidget():
+        modal = QApplication.activeModalWidget()
+        if not self.worker.busy and (
+            not modal or (self.backend and modal.parentWidget() is self.backend)
+        ):
             self.call("GET", "me", lambda _: None)
 
     def call(
@@ -395,7 +398,7 @@ class RemoteWindow(QMainWindow):
         self.leaving = True
         self.timer.stop()
         if self.backend:
-            self.backend.close()
+            self.backend.lock()
         self.login_page("Abmeldung läuft …")
         self.centralWidget().setEnabled(False)
 
@@ -412,7 +415,7 @@ class RemoteWindow(QMainWindow):
             return
         self.leaving = True
         if self.backend:
-            self.backend.close()
+            self.backend.lock()
         if self.client.logged:
             event.ignore()
             self.timer.stop()

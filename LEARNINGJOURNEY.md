@@ -137,3 +137,11 @@ Eine Zeitüberschreitung sagt nichts darüber aus, ob der Server eine Änderung 
 Eine erfolgreiche HTTP-Antwort kann unlesbares JSON oder einen unerwarteten Datentyp enthalten. Der Client prüft auf ein JSON-Objekt und bei der Kontoanlage zusätzlich auf eine ganzzahlige Kennung. Die Prüfung deckt keine vollständige inhaltliche Validierung aller Antwortfelder ab. Auch bei einem Serverfehler bleibt das Ergebnis einer Änderung offen. Lesezugriffe, An- und Abmeldung sowie die Anmeldung und Sperre der Verwaltung erhalten keinen Speicherhinweis.
 
 Die Tests zählen die Schreibanfragen und prüfen, dass bei einem Abbruch keine Erfolgsmeldung ausgelöst wird. Der Verbindungstest lässt sich nach einer Zeitüberschreitung von Hand wiederholen. Der lokale Aufgaben-Editor behielt bei einem simulierten Fehler vor dem Schreiben den Entwurf bei. Erst der nächste Klick speicherte die überarbeitete Aufgabe einmal. Dafür war keine Änderung am Datenbankauftrag erforderlich.
+
+## Freiwilliges Verlassen und sofortige Sperre
+
+Der Escape-Hinweis verwies auf die Zurück-Schaltfläche. Diese schloss das Fenster über denselben Weg wie der Ablauf der Freigabe. Der Test mit geänderten Servereinstellungen zeigte deshalb keinen Bestätigungsdialog.
+
+Beim freiwilligen Verlassen bleibt die Seite jetzt bis zur Entscheidung erhalten. Die Rückfrage läuft ohne eigene Ereignisschleife. Der Zeitgeber und die Sitzungsprüfung bleiben aktiv. Bei einer Sperre setzt die Verwaltung zuerst den Sperrzustand und schließt danach die Dialoge. So kann eine ausstehende Antwort die Seite nicht erneut anzeigen.
+
+Die GUI-Tests prüfen Abbrechen und Verwerfen, die Rückkehr zum Arbeitsbereich, Escape, Fensterschließung, Rollenrechte und die Backend-Übersicht. Weitere Fälle simulieren Zeitablauf mit offenem Passwortdialog, Abmeldung, verweigerten Zugriff und Sitzungsverlust bei offener Rückfrage. Die Attrappe zählt Änderungsanfragen. Das Verwerfen sendet keine.

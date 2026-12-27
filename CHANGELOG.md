@@ -2,6 +2,8 @@
 
 ## Noch nicht veröffentlicht
 
+- Vor dem Verlassen des Backends lassen sich ungespeicherte Rollen- und Serveränderungen prüfen und verwerfen. Eine Sicherheitssperre schließt auch die offene Rückfrage (DF-008).
+
 - Nach einem Verbindungsabbruch, einem Serverfehler oder einer unlesbaren Antwort beim Speichern bleibt der Hinweis auf den unklaren Ausgang neben dem Status der Abmeldung oder Backend-Sperre sichtbar (DF-007).
 - Die Anmeldung bleibt bei einem Schreibfehler oder einer fehlgeschlagenen ersten Leseprüfung im Anmeldespeicher gesperrt. DeskFlow versucht, die soeben erstellte Sitzung auf dem Server zu beenden (DF-004).
 - Auch bei Löschfehlern erlischt der lokale Zugriff einschließlich der Backend-Freigabe. DeskFlow meldet einen unbestätigten Serverwiderruf und eine ausstehende lokale Bereinigung getrennt (DF-005).

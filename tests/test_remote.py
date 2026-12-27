@@ -180,6 +180,15 @@ def test_desktop_session(tmp_path: Path, role: str) -> None:
         "escape",
         "offline",
         "dirty",
+        "dirty_close",
+        "dirty_escape",
+        "dirty_roles",
+        "dirty_expire",
+        "dirty_logout",
+        "dirty_denied",
+        "dirty_session",
+        "dirty_password",
+        "dirty_lock",
         "missing",
         "read",
         "expired",
@@ -210,11 +219,20 @@ def test_backend_window(
         "permissions": rights,
     }
     expired = False
+    writes = []
+    denied = False
     locked = []
     unlocks = []
 
     def handle(request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        if request.method in ("PUT", "PATCH", "DELETE") or (
+            request.method == "POST"
+            and not path.endswith(("/login", "/setup", "/lock", "/logout"))
+        ):
+            writes.append(path)
+        if denied and path.endswith("/users"):
+            return httpx.Response(403, json={})
         if expired:
             return httpx.Response(401, json={})
         if path.endswith("/backend/login"):
@@ -226,7 +244,6 @@ def test_backend_window(
             unlocks.append("setup")
             return httpx.Response(200, json={"approval": grant, "permissions": rights})
         if reason.startswith("write_") and request.method == "PUT":
-            writes.append(path)
             if reason == "write_missing":
                 vault.values.clear()
             raise httpx.ReadTimeout(token)
@@ -277,7 +294,6 @@ def test_backend_window(
     wait(backend)
     assert isinstance(backend.page.widget(), Directory)
     if reason.startswith("write_"):
-        writes = []
         backend.call("PUT", "users/1", lambda _: pytest.fail("Unerwarteter Erfolg"), {})
         for _ in range(300):
             QTest.qWait(10)
@@ -343,8 +359,8 @@ def test_backend_window(
     if reason in ("return", "manual"):
         window.showMinimized()
         app.processEvents()
-    if reason == "dirty":
-        from PySide6.QtWidgets import QLineEdit
+    if reason.startswith("dirty"):
+        from PySide6.QtWidgets import QLineEdit, QMessageBox, QPushButton
 
         dialog = BackendDialog(backend, "password")
         dialog.open()
@@ -352,9 +368,83 @@ def test_backend_window(
         assert not dialog.isVisible() and not backend.locked
         dialog.deleteLater()
         backend.server_settings({"title": "Demo", "hours": 2})
-        backend.page.widget().findChild(QLineEdit).setText("Neu")
-        QTest.keyClick(backend, Qt.Key.Key_Escape)
-        assert backend.isVisible() and not backend.locked
+        title = backend.page.widget().findChild(QLineEdit)
+        title.setText(token)
+
+        def prompt():
+            boxes = [d for d in backend.findChildren(QMessageBox) if d.isVisible()]
+            assert len(boxes) == 1 and token not in boxes[0].text()
+            return boxes[0]
+
+        if reason == "dirty_password":
+            password = BackendDialog(backend, "password")
+            password.open()
+            for field in password.fields.values():
+                field.setText(token)
+            backend.limit.start(5)
+        elif reason == "dirty_lock":
+            next(
+                b for b in backend.findChildren(QPushButton) if b.text() == "Sperren"
+            ).click()
+        elif reason == "dirty_denied":
+            denied = True
+            backend.directory()
+        else:
+            backend.back.click()
+            box = prompt()
+            assert box.defaultButton().text() == "Abbrechen"
+            box.defaultButton().click()
+            assert backend.isVisible() and title.text() == token and not locked
+            if reason == "dirty_roles":
+                backend.home()
+                next(b for b in prompt().buttons() if b.text() == "Verwerfen").click()
+                assert isinstance(backend.page.widget(), Tiles)
+                roles = RolePage(
+                    backend,
+                    {
+                        "roles": {STAFF: []},
+                        "catalog": ["Test"],
+                        "base": [],
+                        "system": [],
+                    },
+                )
+                backend.display(roles)
+                roles.list.item(0).setCheckState(Qt.CheckState.Checked)
+                backend.back.click()
+            elif reason == "dirty_escape":
+                QTest.keyClick(backend, Qt.Key.Key_Escape)
+            elif reason == "dirty_close":
+                backend.windowHandle().close()
+            else:
+                backend.back.click()
+            box = prompt()
+            if reason == "dirty_expire":
+                backend.timer.start(5)
+            elif reason == "dirty_logout":
+                window.logout()
+            elif reason == "dirty_session":
+                expired = True
+                window.ping()
+            else:
+                next(b for b in box.buttons() if b.text() == "Verwerfen").click()
+        for _ in range(200):
+            QTest.qWait(10)
+            if not window.backend and not window.worker.busy:
+                break
+        assert not window.backend and not writes
+        assert token not in window.message.text()
+        assert not any(
+            isinstance(w, (QMessageBox, BackendDialog)) and w.isVisible()
+            for w in app.topLevelWidgets()
+        )
+        if reason in ("dirty_logout", "dirty_session"):
+            assert not window.user and not client.logged
+        else:
+            assert locked == [True]
+            window.logout()
+            wait(window)
+        window.close()
+        return
     if reason == "timeout":
         backend.timer.start(5)
     elif reason == "manual":

@@ -39,7 +39,9 @@ Unter **Einstellungen** mit **Mein Profil** Anzeigenamen oder E-Mail-Adresse än
 
 Als Systemadministrator **Backend** öffnen. Beim ersten Mal das persönliche Passwort bestätigen und ein anderes Administratorpasswort mit mindestens 15 Zeichen festlegen. Danach genügt innerhalb der persönlichen Sitzung das Administratorpasswort. Unter **Sicherheit** lässt es sich ändern. **Zurück zum Arbeitsbereich**, **Sperren** und das Schließen über die Titelleiste führen zur zuletzt geöffneten persönlichen Ansicht zurück. Die Anmeldung bleibt bestehen. Für das nächste Öffnen ist das Administratorpasswort erneut erforderlich.
 
-**Escape** verlässt das Backend, wenn keine Anfrage läuft und keine ungespeicherten Rollen- oder Serveränderungen vorliegen. Bei einem offenen Dialog wirkt Escape zunächst auf den Dialog. Vor dem ausdrücklichen Schließen Änderungen speichern. Fehlt bei der Rückkehr die Serverbestätigung, ist das Fenster lokal gesperrt. Die Freigabe kann bis zum serverseitigen Ablauf gültig bleiben.
+Bei ungespeicherten Änderungen an Rollenrechten oder Servereinstellungen fragt DeskFlow vor der Rückkehr zum Arbeitsbereich, beim Schließen des Backend-Fensters und beim Wechsel zur Backend-Übersicht nach. **Abbrechen** ist vorausgewählt und erhält die Eingaben. **Verwerfen** verlässt die Ansicht ohne Speichern. **Escape** wirkt zunächst auf einen offenen Dialog. Außerhalb eines Dialogs löst die Taste die Rückkehr aus, sofern keine Anfrage läuft.
+
+**Sperren**, Abmelden, Ablauf der Freigabe und erkannter Zugriffsverlust beenden die Verwaltung sofort. Auch eine offene Rückfrage hält die Sperre nicht auf. Ungespeicherte Eingaben werden nicht wiederhergestellt. Fehlt bei der Rückkehr die Serverbestätigung, ist das Fenster lokal gesperrt. Die Freigabe kann bis zum serverseitigen Ablauf gültig bleiben.
 
 **Benutzer- und Mitarbeiterverwaltung** auswählen. Mit **Sitzungen widerrufen** lässt sich das ausgewählte Konto auf allen Geräten abmelden. Nach Benutzername oder Anzeigename suchen und die Liste nach Rolle oder Aktivstatus filtern. Die Tabelle zeigt das Erstellungsdatum und die letzte Anmeldung in der lokalen Zeitzone.
 

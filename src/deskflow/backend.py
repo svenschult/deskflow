@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QMainWindow,
+    QMessageBox,
     QScrollArea,
     QSizePolicy,
     QSpinBox,
@@ -242,6 +243,7 @@ class BackendWindow(QMainWindow):
         self.motion, self.colors = host.motion, host.colors
         self.worker = Dispatcher(self)
         self.locked = False
+        self.discard_prompt: QMessageBox | None = None
         self.request_error = ""
         self.setWindowTitle("DeskFlow | Backend")
         self.setWindowIcon(app_icon())
@@ -260,7 +262,7 @@ class BackendWindow(QMainWindow):
         top.addWidget(button(self, "Backend", self.home, "home"))
         self.message = label("", "muted", wrap=True)
         top.addWidget(self.message, 1)
-        top.addWidget(button(self, "Sperren", self.close, "lock"))
+        top.addWidget(button(self, "Sperren", self.lock, "lock"))
         self.back = button(self, "Zurück zum Arbeitsbereich", self.close, "back", True)
         top.addWidget(self.back)
         layout.addWidget(bar)
@@ -278,7 +280,7 @@ class BackendWindow(QMainWindow):
             (self.limit, Size.backend_limit),
         ):
             timer.setSingleShot(True)
-            timer.timeout.connect(self.close)
+            timer.timeout.connect(self.lock)
             timer.start(ms)
         self.home()
         self.theme(host.colors)
@@ -292,8 +294,9 @@ class BackendWindow(QMainWindow):
             self.home()
 
     def home(self) -> None:
-        if not self.worker.busy and not self.locked:
-            self.display(Tiles(self))
+        if self.worker.busy or self.locked or self.confirm_discard(self.home):
+            return
+        self.display(Tiles(self))
 
     def display(self, page: QWidget) -> None:
         page.setObjectName("serverPage")
@@ -330,7 +333,7 @@ class BackendWindow(QMainWindow):
             if error:
                 self.message.setText(str(error))
                 if error.status in (401, 403, 0):
-                    self.close()
+                    self.lock()
                 return
             self.timer.start()
             self.message.clear()
@@ -370,14 +373,44 @@ class BackendWindow(QMainWindow):
             return
         if self.worker.busy or any(d.isVisible() for d in self.findChildren(QDialog)):
             return
-        if self.page.widget().property("unsaved"):
-            self.message.setText(
-                "Ungespeicherte Änderungen. Zum Verlassen die Zurück-Schaltfläche verwenden."
-            )
-            return
         self.close()
 
+    def confirm_discard(self, leave: Callable) -> bool:
+        page = self.page.widget()
+        if page is None or not page.property("unsaved"):
+            return False
+        if self.discard_prompt or self.worker.busy:
+            return True
+        dialog = QMessageBox(self)
+        self.discard_prompt = dialog
+        dialog.setWindowTitle("Ungespeicherte Änderungen")
+        dialog.setText("Ungespeicherte Änderungen verwerfen?")
+        discard = dialog.addButton("Verwerfen", QMessageBox.ButtonRole.DestructiveRole)
+        cancel = dialog.addButton("Abbrechen", QMessageBox.ButtonRole.RejectRole)
+        dialog.setDefaultButton(cancel)
+        dialog.setEscapeButton(cancel)
+
+        def finished() -> None:
+            self.discard_prompt = None
+            dialog.deleteLater()
+            if self.locked or self.page.widget() is not page:
+                return
+            if dialog.clickedButton() == discard:
+                page.setProperty("unsaved", False)
+                leave()
+
+        dialog.finished.connect(finished)
+        dialog.open()
+        return True
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        if not self.locked and self.client.logged and self.confirm_discard(self.close):
+            event.ignore()
+            return
+        self.lock()
+        super().closeEvent(event)
+
+    def lock(self) -> None:
         if not self.locked:
             self.locked = True
             self.timer.stop()
@@ -388,6 +421,7 @@ class BackendWindow(QMainWindow):
             for dialog in self.findChildren(QDialog):
                 dialog.reject()
             self.centralWidget().hide()
+            self.hide()
             if self.host.user and not self.host.leaving:
                 self.host.setWindowState(
                     self.host.windowState() & ~Qt.WindowState.WindowMinimized
@@ -397,7 +431,6 @@ class BackendWindow(QMainWindow):
                 self.host.activateWindow()
             if not self.worker.busy:
                 self.revoke()
-        super().closeEvent(event)
 
     def show_session_loss(self) -> None:
         status = self.host.client.session_notice or "Bitte erneut anmelden."
