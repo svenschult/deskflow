@@ -185,3 +185,7 @@ Die offene Aufgabe von B steht nach dem Erledigen der Aufgabe von A an erster St
 ## P0.4a – Gleiche Version, anderer Quellpfad
 
 Die vorhandene Umgebung fand auch aus einem fremden Ordner den ursprünglichen Checkout. Beide Quellstände tragen die Version 0.3.0. Der Test vergleicht deshalb zusätzlich den geladenen Modulpfad. Früher übergab er dem Hauptfenster eine fertige Testdatenbank. Jetzt gibt er nur das temporäre Qt-Datenverzeichnis vor und prüft den von DeskFlow gewählten Dateipfad.
+
+## P0.4b – Grenzen des simulierten Transports
+
+Mit HTTPX MockTransport lässt sich beobachten, ob der Client nach einer Weiterleitung eine zweite Anfrage sendet. Die Zertifikatsprüfung findet bei diesem Testtransport nicht statt. Deshalb kontrollieren wir zusätzlich die Parameter beim Erzeugen des HTTPX-Clients und simulieren Fehler im Verbindungsdialog. Ob der eingesetzte Server die richtige Zertifikatskette liefert, bleibt im Labor zu prüfen.

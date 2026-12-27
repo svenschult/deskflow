@@ -1,4 +1,5 @@
 import secrets
+import ssl
 from pathlib import Path
 
 import httpx
@@ -61,6 +62,11 @@ def test_profile_update_and_address_isolation() -> None:
     "url",
     [
         "http://example.org",
+        "http://192.0.2.1",
+        "http://localhost.example.invalid",
+        "http://[2001:db8::1]",
+        "https://example.invalid?query=test",
+        "https://example.invalid#fragment",
         "https://name@example.org",
         "http://127.0.0.1:0",
         "https://example.org/path",
@@ -929,3 +935,138 @@ def test_role_change(tmp_path, action, monkeypatch):
             wait(backend)
         window.close()
         wait(window)
+
+
+@pytest.mark.parametrize(
+    "server",
+    [DEFAULT, "http://localhost:8000", "http://[::1]:8000", "https://demo.invalid"],
+)
+def test_allowed_address(server: str) -> None:
+    assert address(server) == server
+
+
+@pytest.mark.parametrize("custom_ca", [False, True])
+def test_transport_options(monkeypatch: pytest.MonkeyPatch, custom_ca: bool) -> None:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ca = "synthetisch.pem"
+    calls = []
+    original = httpx.Client
+
+    def create_context(*, cafile):
+        calls.append(cafile)
+        return context
+
+    def checked_client(**kwargs):
+        assert kwargs["verify"] is (context if custom_ca else True)
+        assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+        assert kwargs["trust_env"] is False and kwargs["follow_redirects"] is False
+        assert isinstance(kwargs["transport"], httpx.MockTransport)
+        return original(**kwargs)
+
+    monkeypatch.setattr(ssl, "create_default_context", create_context)
+    monkeypatch.setattr(httpx, "Client", checked_client)
+    if custom_ca:
+        monkeypatch.setenv("DESKFLOW_CA_FILE", ca)
+    else:
+        monkeypatch.delenv("DESKFLOW_CA_FILE", raising=False)
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(200, json={"status": "ok"})
+    )
+    assert Client("https://demo.invalid", Vault(), transport).request(
+        "GET", "status"
+    ) == {"status": "ok"}
+    assert calls == ([ca] if custom_ca else [])
+
+
+@pytest.mark.parametrize("code", [301, 302, 303, 307, 308])
+def test_redirect(code: int) -> None:
+    server = "https://demo.invalid"
+    sent = []
+
+    def handle(request: httpx.Request):
+        assert request.url.host == "demo.invalid"
+        path = request.url.path
+        if path == "/api/v1/login":
+            return httpx.Response(200, json={"token": "test-session"})
+        if path == "/api/v1/me":
+            return httpx.Response(
+                200,
+                json={
+                    "username": "demo",
+                    "display": "Demo",
+                    "roles": [ADMIN],
+                    "permissions": [],
+                },
+            )
+        if path == "/api/v1/backend/login":
+            return httpx.Response(
+                200, json={"approval": "test-approval", "permissions": []}
+            )
+        sent.append(path)
+        assert request.headers["Authorization"] == "Bearer test-session"
+        assert request.headers["X-DeskFlow-Backend"] == "test-approval"
+        assert b"test-password" in request.content
+        return httpx.Response(
+            code,
+            headers={"Location": "https://ziel.invalid/test"},
+            text="test-password",
+        )
+
+    client = Client(server, Vault(), httpx.MockTransport(handle))
+    client.login({})
+    admin, _ = client.unlock("login", {})
+    with pytest.raises(ClientError) as error:
+        admin.request("PUT", "users/2/reset", {"password": "test-password"})
+    assert error.value.status == code
+    assert str(error.value) == "Serveranfrage fehlgeschlagen."
+    assert sent == ["/api/v1/users/2/reset"]
+
+
+@pytest.mark.parametrize("failure", ["certificate", "connection", "ca"])
+def test_transport_dialog(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    app = QApplication.instance() or QApplication(
+        ["deskflow", "-platform", "offscreen"]
+    )
+    calls = []
+    marker = "Interner Testhinweis"
+
+    def handle(request: httpx.Request):
+        calls.append(request.url.path)
+        if failure == "certificate":
+            raise httpx.ConnectError(marker) from ssl.SSLCertVerificationError(marker)
+        raise httpx.ConnectError(marker)
+
+    def unavailable_context(**kwargs):
+        raise ssl.SSLError(marker)
+
+    monkeypatch.delenv("DESKFLOW_CA_FILE", raising=False)
+    if failure == "ca":
+        monkeypatch.setenv("DESKFLOW_CA_FILE", "synthetisch.pem")
+        monkeypatch.setattr(ssl, "create_default_context", unavailable_context)
+
+    def make_client(url):
+        return Client(url, Vault(), httpx.MockTransport(handle))
+
+    monkeypatch.setattr("deskflow.connection.Client", make_client)
+    window = RemoteWindow(
+        QSettings(str(tmp_path / "test.ini"), QSettings.IniFormat), make_client(DEFAULT)
+    )
+    dialog = ConnectionDialog(window, True, "http://demo.invalid", window.colors)
+    dialog.show()
+    try:
+        app.processEvents()
+        dialog.test.click()
+        dialog.save.click()
+        assert dialog.isVisible() and "HTTPS" in dialog.status.text()
+        assert not calls
+        dialog.url.setText("https://demo.invalid")
+        dialog.test.click()
+        wait(dialog)
+        assert dialog.status.text() == "Serverantwort oder Verbindung prüfen."
+        assert dialog.test.isEnabled()
+        assert calls == ([] if failure == "ca" else ["/api/v1/status"])
+    finally:
+        dialog.reject()
+        window.close()

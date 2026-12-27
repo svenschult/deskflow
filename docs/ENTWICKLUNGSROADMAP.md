@@ -85,6 +85,10 @@ Vor P1 für jede Datenklasse Zweck, Rechtsgrundlage, Empfänger, Speicherort, Fr
 
 **P0.4a teilweise geprüft.** Der [Starttest](INSTALLATION.md#entwicklungsprüfung-p04a) prüft den Worktree aus einem fremden Ordner mit isoliertem Profil, einschließlich Modulpfad, Anwendungsversion, Symbol und erneutem Laden der Testdaten. Die vorhandene editierbare Umgebung verweist ohne gesetzten Quellpfad auf den ursprünglichen Checkout.
 
+**P0.4b – Transportschutz im Client.** Die [Clienttests](../tests/test_remote.py) prüfen die Adressauswahl und den Verbindungsdialog. HTTP bleibt auf `localhost`, `127.0.0.1` und `::1` beschränkt. Im Test ließ sich eine externe HTTP-Adresse weder testen noch übernehmen. Bei simulierten Zertifikats- und Verbindungsfehlern zeigte der Dialog einen neutralen Hinweis. Scheiterte die Einrichtung des Prüfkontexts, erreichte keine Anfrage den Testtransport.
+
+Der Client übergibt HTTPX die aktivierte Zertifikatsprüfung oder bei gesetztem `DESKFLOW_CA_FILE` einen Prüfkontext. Der Test ersetzt die Kontextfabrik und kontrolliert die Übergabe einschließlich Hostnamenprüfung. Bei HTTP 301, 302, 303, 307 und 308 ging eine Anfrage mit synthetischem Kennwort, Sitzung und Backend-Freigabe nur an die ursprüngliche Adresse. Die Transportattrappe führt keinen TLS-Handshake aus. Vertrauenskette, abgelaufene Zertifikate, falsche Hostnamen, Zertifikatswechsel und PostgreSQL müssen im getrennten Labor geprüft werden.
+
 Nach P0.1 bis P0.3 auf frischem Windows-Testsystem gemäß [Installation](INSTALLATION.md) Desktopstart, Update, Rückkehr zur vorherigen Version und erneuten Start mit erhaltenen Testdaten prüfen. Abhängigkeiten und Paketstand nachvollziehbar festhalten. Im getrennten Labor PostgreSQL-Migrationen, gleichzeitige Änderungen, TLS-Erneuerung, Firewall, minimale Dienstrechte und Neustart prüfen. Die installierte Version mit dem freigegebenen Paket vergleichen, da laut Fehlerliste bereits ein alter Paketstand trotz erfolgreicher Statusantwort ausgeliefert wurde.
 
 **Abnahme** mit dokumentiertem Neuaufbau, abgelehntem ungültigem Zertifikat, geprüftem Rückweg und unabhängiger Sicherheitsprüfung. Kritische Befunde vor Freigabe schließen. Testtransport wegen der Starlette-Warnung separat auf Kompatibilität prüfen.
@@ -123,6 +127,7 @@ Die Zuordnung dient der Planung. Sie belegt weder Rechtskonformität noch eine Z
 | P0.3e | Art. 5 und 25 DSGVO | `test_overview_columns` prüft die Ticketspalten, `test_overview_reads_local_metrics` den Datenstand des Hauptfensters und die gespeicherten Verweise. | Mit synthetischen Daten und Qt offscreen geprüft. |
 | P0.3f | Art. 5, 16 und 17 DSGVO | `test_planner_privacy` vergleicht Aufgaben und Termine vor und nach zwei Neustarts. | Teilnachweis mit temporärem SQLite und Qt offscreen. Rücksicherung offen. |
 | P0.3 | Art. 5, 6, 12 bis 22, 30, 35 DSGVO und CON.2 | Fachverantwortliche und Datenschutz prüfen Verarbeitungsverzeichnis, Fristen, Betroffenenanfragen und Risikobewertung. | Offen |
+| P0.4b | Art. 32 DSGVO | `test_transport_options`, `test_redirect` und `test_transport_dialog` prüfen Clientoptionen, Weiterleitungen und Fehleranzeigen. | Synthetischer Teilnachweis. TLS und PostgreSQL im Betrieb offen. |
 | P0.4 | Art. 32 bis 34 DSGVO und OPS.1.1.3, OPS.1.1.5 | Betrieb und Qualitätssicherung protokollieren Aktualisierung, Protokollschutz und Vorfallübung mit Eskalationswegen. | Laborhinweise vorhanden, erneute Abnahme offen |
 | P2 | Art. 25, 32 DSGVO und ORP.4 | Entwicklung weist je Integration Einwilligungs- beziehungsweise Berechtigungsstatus, Entkopplung und Datenminimierung nach. | Geplant |
 
