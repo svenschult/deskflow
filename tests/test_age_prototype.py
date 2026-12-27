@@ -264,3 +264,88 @@ def test_manifest_no_partial_result(sample, case):
     with pytest.raises(InventoryError):
         restore_fixture(key, entries, trusted, target)
     assert target == {}
+
+
+@pytest.fixture
+def profile():
+    from deskflow.database import Database
+    from deskflow.migrations import MIGRATIONS
+
+    with Database(Path(":memory:")).transaction(write=True) as db:
+        for statements in MIGRATIONS:
+            for sql in statements:
+                db.execute(sql)
+        db.execute("PRAGMA user_version = 2")
+        db.execute("INSERT INTO tasks(title,completed) VALUES ('Probe',0)")
+        db.commit()
+        yield db
+
+
+class FixtureAge:
+    def __init__(self, key, fault=None):
+        self.key = key
+        self.recipient = run("age-keygen", "-y", key).strip()
+        self.fault = fault
+        self.count = 0
+
+    def encrypt(self, data):
+        self.count += 1
+        if self.count == 3 and self.fault == "abort":
+            raise RuntimeError("Testmarker")
+        if self.count == 1 and self.fault == "manifest":
+            data = b"{}"
+        if self.count == 3 and self.fault == "payload":
+            data = b"{}"
+        return run("age", "-r", self.recipient, data=data)
+
+    def decrypt(self, data):
+        return run("age", "-d", "-i", self.key, data=data)
+
+
+def reference(profile, template):
+    # Separater Sollstand vor dem Dienstaufruf, ohne Daten aus seinem Ergebnis.
+    files = {DB: profile.serialize(), SETTINGS: b'{"demonstration": false}'}
+    info = {
+        name: {"bytes": len(value), "sha256": hashlib.sha256(value).hexdigest()}
+        for name, value in files.items()
+    }
+    return hashlib.sha256(
+        json.dumps({**template, "files": info}, sort_keys=True).encode()
+    ).hexdigest()
+
+
+def test_workplace_backup(sample, profile):
+    from tools.workplace_backup import backup_fixture
+
+    key, _, _, template = sample
+    trusted = reference(profile, template)
+    package = backup_fixture(
+        profile, run=RUN, expected_sha256=trusted, age=FixtureAge(key)
+    )
+    target = {}
+    restore_fixture(key, list(package.items()), trusted, target)
+    assert target == {"pc": ([("Probe",)], {"demonstration": False})}
+
+
+@pytest.mark.parametrize(
+    "fault", ["hash", "manifest", "abort", "payload", "pending", "schema"]
+)
+def test_workplace_rejects(sample, profile, fault):
+    from tools.workplace_backup import backup_fixture
+
+    key, _, _, template = sample
+    trusted = reference(profile, template)
+    age = FixtureAge(key, fault)
+    if fault == "hash":
+        trusted = "0" * 64
+    elif fault == "pending":
+        profile.execute("BEGIN")
+    elif fault == "schema":
+        profile.execute("PRAGMA user_version = 3")
+    result = {}
+    with pytest.raises(InventoryError, match="Testpaket") as error:
+        result.update(
+            backup_fixture(profile, run=RUN, expected_sha256=trusted, age=age)
+        )
+    assert not result and error.value.__context__ is None
+    assert age.count == {"manifest": 1, "abort": 3, "payload": 3}.get(fault, 0)
