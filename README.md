@@ -14,12 +14,14 @@ Die [Datenschutzmatrix](docs/DATENSCHUTZMATRIX.md) beschreibt lokale und servers
 
 | Bereich | Umfang |
 | --- | --- |
-| Einzelplatz | Aufgaben mit optionaler Fälligkeit anlegen, ändern, abschließen, löschen und nach Status filtern. Termine mit Beginn und Ende verwalten. |
+| Einzelplatz | Aufgaben mit optionaler Fälligkeit anlegen, ändern, abschließen, löschen und nach Status filtern. Termine mit Beginn und Ende verwalten und nach Zeitraum filtern. |
 | Übersicht | Lokale Termine, offene und überfällige Aufgaben sowie Kennzahlen aus lokalen E-Mail- und Ticketdatensätzen anzeigen. Suche und Schnellzugriffe öffnen die zugehörigen Bereiche. |
 | Darstellung | Heller und dunkler Modus, abschaltbare Animationen, gespeicherte Fenstergröße und Glasflächen mit automatischer, kompakter oder angehefteter Navigation. Im lokalen Demonstrationsmodus stehen fiktive Beispiele bereit. |
 | Verbindung | Betriebsart und Serveradresse auswählen, Erreichbarkeit testen, anmelden und abmelden. |
 | Serverkonto | Eigenes Profil und Passwort ändern. Der Server prüft Sitzungen und Rollen. |
 | Administration | Eigenes Backend-Fenster mit zusätzlichem persönlichen Administratorpasswort und zeitlich begrenzter Freigabe. Sitzungen widerrufen, Konten suchen, filtern, anlegen, bearbeiten, sperren und reaktivieren. Passwörter zurücksetzen, Rollen zuweisen, vorbereitete Rechte konfigurieren, Sitzungsdauer festlegen und Sicherheitsereignisse einsehen. |
+
+Der lokale Kalender startet mit **Alle**. **Heute** zeigt jeden Termin, der ganz oder teilweise auf den heutigen Tag fällt, auch über Mitternacht. **Vergangen** umfasst Termine, die spätestens heute um 00:00 Uhr endeten. **Zukünftig** beginnt morgen um 00:00 Uhr. Die Auswahl bleibt beim Bearbeiten erhalten. Ein verschobener Termin kann daher aus der Liste verschwinden. Die Übersicht zählt unabhängig vom Filter.
 
 ## Geplante Funktionen
 

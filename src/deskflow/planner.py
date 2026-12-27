@@ -74,6 +74,14 @@ class PlannerPage(QWidget):
             self.task_filter.addItems(["Alle", "Offen", "Erledigt", "Überfällig"])
             self.task_filter.hide()
             contents.addWidget(self.task_filter)
+        else:
+            self.appointment_filter = QComboBox()
+            self.appointment_filter.setAccessibleName("Termine filtern")
+            self.appointment_filter.addItems(
+                ["Alle", "Heute", "Zukünftig", "Vergangen"]
+            )
+            self.appointment_filter.hide()
+            contents.addWidget(self.appointment_filter)
         contents.addWidget(self.status)
         self.list = QListWidget()
         self.list.setAccessibleName(name)
@@ -127,6 +135,8 @@ class PlannerPage(QWidget):
         self.available = available
         if self.is_tasks:
             self.task_filter.setEnabled(available)
+        else:
+            self.appointment_filter.setEnabled(available)
         self.create.setEnabled(available)
         self._selection_changed()
 

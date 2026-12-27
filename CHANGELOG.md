@@ -2,6 +2,7 @@
 
 ## Noch nicht veröffentlicht
 
+- Im lokalen Kalender lässt sich die Terminliste nach „Alle“, „Heute“, „Zukünftig“ und „Vergangen“ filtern. Mehrtägige Termine erscheinen unter „Heute“, solange sie den heutigen Tag berühren und über seinen Beginn hinausreichen.
 - Die lokale Aufgabenliste startet mit „Alle“. „Offen“ schließt Aufgaben ohne Fälligkeit ein. „Überfällig“ zeigt nur offene Aufgaben mit Fälligkeit vor heute. „Erledigt“ zeigt abgeschlossene Aufgaben. Die Kennzahlen der Übersicht bleiben beim Filtern unverändert.
 - Der isolierte Inventarprüfer kann künstliche Nutzdaten im Arbeitsspeicher mit den Größen und Prüfsummen im Manifest vergleichen (P0.2c).
 - Ein fehlgeschlagener Paketbau lässt das bisherige Serverarchiv bis zum erfolgreichen Austausch unverändert (P0.4d).

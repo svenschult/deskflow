@@ -929,3 +929,87 @@ def test_task_filter(window, monkeypatch):
     selector.setCurrentText("Erledigt")
     assert page.records == (replace(before.tasks[0], completed=True),)
     assert window.overview.metrics["Aufgaben"].value.text() == "3"
+
+
+def test_appointment_filter(window, monkeypatch):
+    window.open_page("Kalender")
+    page = window.planners["Kalender"]
+    selector = page.appointment_filter
+    assert selector.isHidden() and page.list.count() > 0
+    for start, end in [
+        ((9, 12), (13, 12)),
+        ((10, 12), (11, 0)),
+        ((10, 23), (11, 1)),
+        ((11, 0), (12, 0)),
+        ((11, 23), (12, 2)),
+        ((12, 0), (12, 1)),
+    ]:
+        window.database.save_appointment(
+            Appointment(
+                title="Gleicher Titel",
+                starts_at=datetime(2026, 12, *start),
+                ends_at=datetime(2026, 12, *end),
+            )
+        )
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    before = window.database.snapshot()
+    items = before.appointments
+    metric = window.overview.metrics["Kalender"].value
+    count = metric.text()
+    assert selector.isVisible() and selector.currentText() == "Alle"
+    assert page.records == items
+    page.list.setCurrentRow(2)
+    with monkeypatch.context() as guard:
+        guard.setattr(
+            window.database, "transaction", lambda **kw: pytest.fail("Datenbankzugriff")
+        )
+        selector.setCurrentText("Heute")
+        assert page.records == (items[0], *items[2:5])
+        assert page.list.currentRow() == 1 and page.edit.isEnabled()
+        selector.setCurrentText("Vergangen")
+        assert page.records == (items[1],)
+        assert page.list.currentRow() == -1
+        assert not page.edit.isEnabled() and not page.delete.isEnabled()
+        selector.setCurrentText("Zukünftig")
+        assert page.records == (items[5],)
+        assert metric.text() == count
+    assert window.database.snapshot() == before
+
+    page.list.setCurrentRow(0)
+    page.edit.click()
+    editor = window._dialog
+    assert editor.record.id == items[5].id
+    editor.start.setDateTime(datetime(2026, 12, 11, 14))
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert selector.currentText() == "Zukünftig"
+    assert page.list.count() == 0 and page.status.isVisible()
+    assert not page.edit.isEnabled() and not page.delete.isEnabled()
+    page.create.click()
+    editor = window._dialog
+    editor.title.setText("Gleicher Titel")
+    editor.start.setDateTime(datetime(2026, 12, 13, 10))
+    editor.end.setDateTime(datetime(2026, 12, 13, 11))
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert len(page.records) == 1 and page.records[0].id not in {
+        item.id for item in items
+    }
+    page.list.setCurrentRow(0)
+    page.delete.click()
+    next(
+        b for b in window._dialog.findChildren(QPushButton) if b.text() == "Löschen"
+    ).click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert page.list.count() == 0 and not page.delete.isEnabled()
+    selector.setCurrentText("Alle")
+    assert set(page.records) == {
+        *items[:5],
+        replace(items[5], starts_at=datetime(2026, 12, 11, 14)),
+    }
+    selector.setCurrentText("Zukünftig")
+    assert page.list.count() == 0
+    window.preferences.demo.setChecked(True)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert selector.isHidden() and not page.records and page.list.count() > 0
