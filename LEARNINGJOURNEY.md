@@ -262,3 +262,7 @@ Der erste lokale Positivtest scheiterte schon beim Handshake. Die Gegenprüfung 
 Der erste Start von PostgreSQL 18.7 scheiterte nach dem Binden der Loopback-Adresse. Die Cloud verweigerte das Erstellen des Unix-Sockets. Für diesen temporären Cluster genügte es, Unix-Sockets abzuschalten und die von den Servertests verlangte Adresse 127.0.0.1 beizubehalten. Eine SQL-Verbindung bestätigte die Bindung. Beide [Laborläufe](docs/TESTING.md#postgresql-18-im-isolierten-linux-labor-am-28122026) bestanden alle 21 Servertests.
 
 Der absichtliche Tabellenkonflikt in Revision 0002 war ein Negativtest. PostgreSQL nahm die unvollständige Änderung zurück. Nach einer erfolgreichen Migration sperrt DeskFlow dagegen den Downgrade. Für einen Versionswechsel bleibt daher ein separat geprüfter Rückweg aus einer Sicherung erforderlich. Im Labor trat kein DeskFlow-Fehler auf.
+
+### DEV · 28.12.2026 · Tabellenvergleich im Rücksicherungslabor
+
+Der erste Prüfversuch brach vor dem Dump ab. Das temporäre Prüfskript sortierte pauschal nach den ersten beiden Spalten und verlangte so eine Sortierung der JSON-Rechte in roles. PostgreSQL meldete UndefinedFunction. Für die fiktiven Referenzdaten genügte die erste Spalte mit eindeutigen Werten. Mit dieser Korrektur gelangen beide [Rücksicherungsläufe](docs/TESTING.md#postgresql-rücksicherung-im-isolierten-labor). Für mehrere Rollen pro Konto wäre bei membership der vollständige zusammengesetzte Schlüssel nötig. Die DeskFlow-Anwendung blieb unverändert.
