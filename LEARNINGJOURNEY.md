@@ -274,3 +274,7 @@ Im [PostgreSQL-Labor](docs/TESTING.md#konkurrierender-rechteentzug-und-schemarü
 ### DEV · Quarantäneprüfung und temporärer SQLite-Bereich
 
 Im ersten Lauf von `tests/test_quarantine.py` wurden die gültige Testquelle und der Versuch zum Transaktionsabbruch zu früh abgewiesen. Nach der Schemaerstellung durch SQLAlchemy meldete `PRAGMA database_list` neben main auch temp. Die Prüfung erwartete ausschließlich main. Sie akzeptiert jetzt zusätzlich die Kombination aus main und temp ohne Dateinamen und kopiert nur main. Eine ausdrücklich angehängte weitere Speicherdatenbank bleibt ausgeschlossen. Alle fünf Fälle bestanden anschließend, einschließlich des Fehlers beim zweiten Konto und des beobachteten Rollbacks. Der Nachweis betrifft das isolierte SQLite-Testmodell.
+
+### DEV · 28.12.2026 · Fehler während der Quarantäne
+
+Im [PostgreSQL-Test](docs/TESTING.md#postgresql-quarantäne-am-getrennten-testziel) wurde der zweite Kontowechsel absichtlich unterbrochen. Die Transaktion nahm auch die erste Sperre zurück. Der vollständige Rollback stellte damit den alten Rechtebestand wieder her. Deshalb muss die Zugriffsbarriere außerhalb dieser Transaktion bestehen bleiben. Im Labor wurde das Fehlerziel ohne API-Anbindung verworfen. Ein produktiver Freigabemechanismus ist weiterhin offen.
