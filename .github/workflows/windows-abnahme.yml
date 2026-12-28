@@ -1,14 +1,14 @@
 name: Einmalige Windows-Teilprüfung
 "on":
   push:
-    branches: [test/windows-abnahme-ci]
+    branches: [test/windows-abnahme-korrektur]
 
 permissions:
   contents: read
 
 jobs:
   abnahme:
-    if: github.repository == 'svenschult/deskflow' && !github.event.repository.private && (github.event.created || github.event.before == '732d761c90ed72f00ee233ce4cb6fa26974814a5') && github.run_attempt == 1
+    if: github.repository == 'svenschult/deskflow' && !github.event.repository.private && (github.event.created || github.event.before == 'ffe076fc78239b579531bacd130563eb75fdb8a4') && github.run_attempt == 1
     runs-on: windows-2025
     timeout-minutes: 15
     env:
@@ -45,4 +45,5 @@ jobs:
               run("-m", "pip", "install", wheel.name + "[server,dev]")
               run("-m", "pip", "check")
               run("-I", root / "tools/windows_abnahme.py", wheel)
-              run("-m", "pytest", "-q", "-rs", root / "tests", "--override-ini", "pythonpath=" + str(root))
+              subprocess.run([python, "-m", "pytest", "-q", "-rs", root / "tests"],
+                             cwd=work, check=True, env={**os.environ, "PYTHONPATH": str(root)})

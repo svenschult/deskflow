@@ -278,3 +278,11 @@ Im ersten Lauf von `tests/test_quarantine.py` wurden die gültige Testquelle und
 ### DEV · 28.12.2026 · Fehler während der Quarantäne
 
 Im [PostgreSQL-Test](docs/TESTING.md#postgresql-quarantäne-am-getrennten-testziel) wurde der zweite Kontowechsel absichtlich unterbrochen. Die Transaktion nahm auch die erste Sperre zurück. Der vollständige Rollback stellte damit den alten Rechtebestand wieder her. Deshalb muss die Zugriffsbarriere außerhalb dieser Transaktion bestehen bleiben. Im Labor wurde das Fehlerziel ohne API-Anbindung verworfen. Ein produktiver Freigabemechanismus ist weiterhin offen.
+
+### 28.12.2026 · DEV · Windows-Pfad bei der Testsammlung
+
+Im [ersten Windows-Lauf](https://github.com/svenschult/deskflow/actions/runs/52254728811/job/161594029966) auf `ffe076fc` gelangen Wheel-Installation, Vergleich aller 44 Paketdateien, Laden des Desktop-Einstiegs und die Prüfung des nativen Anmeldespeichers einschließlich Bereinigung. Die Testsammlung brach in `tests/test_backup_inventory.py:8` mit `ModuleNotFoundError: No module named 'tools'` ab.
+
+Mit pytest 9.2.0 ließ sich die Ursache unter Linux am Windows-Pfad nachstellen. Bei `--override-ini` zerlegt pytest den Zeichenkettenwert für `pythonpath` mit `shlex.split`. Aus `D:\a\deskflow\deskflow` wurde dabei `D:adeskflowdeskflow`. Der Testaufbau verlor so die Verzeichnistrenner.
+
+Nur der Aufruf von `python -m pytest` erhält jetzt die Projektwurzel über `PYTHONPATH`. Aus dem getrennten Arbeitsverzeichnis lud Python lokal `tools.backup_inventory` aus dem Repository und `deskflow` aus dem installierten Wheel. Die Paketprüfung läuft weiterhin mit `-I`. Die korrigierte Windows-Testsammlung und eine sichtbare Bedienprüfung sind damit noch offen.
