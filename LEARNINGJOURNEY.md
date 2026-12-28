@@ -266,3 +266,7 @@ Der absichtliche Tabellenkonflikt in Revision 0002 war ein Negativtest. PostgreS
 ### DEV · 28.12.2026 · Tabellenvergleich im Rücksicherungslabor
 
 Der erste Prüfversuch brach vor dem Dump ab. Das temporäre Prüfskript sortierte pauschal nach den ersten beiden Spalten und verlangte so eine Sortierung der JSON-Rechte in roles. PostgreSQL meldete UndefinedFunction. Für die fiktiven Referenzdaten genügte die erste Spalte mit eindeutigen Werten. Mit dieser Korrektur gelangen beide [Rücksicherungsläufe](docs/TESTING.md#postgresql-rücksicherung-im-isolierten-labor). Für mehrere Rollen pro Konto wäre bei membership der vollständige zusammengesetzte Schlüssel nötig. Die DeskFlow-Anwendung blieb unverändert.
+
+### DEV · 28.12.2026 · Rechte nach einem Schemarückweg
+
+Im [PostgreSQL-Labor](docs/TESTING.md#konkurrierender-rechteentzug-und-schemarückweg) wartete die zweite Verwaltungsanfrage nachweislich auf den Commit des Rechteentzugs und scheiterte danach mit 401. Der ältere, vollständig geprüfte Datenstand enthielt dagegen noch die frühere Administratorrolle. Der Entzug fand erst nach der Sicherung statt. Das ist eine zeitliche Grenze des Wiederherstellungspunkts. Leere Sitzungstabellen verhindern allein keine erneute Anmeldung mit alten Rechten. Das Ziel blieb isoliert. Vor einer Freigabe müssen spätere Änderungen zuverlässig abgeglichen werden.

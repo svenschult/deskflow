@@ -144,3 +144,25 @@ Am 28.12.2026 auf Basis `8f2389a67b455f89517c1f30d73e6013e48ebe95` mit fiktiven 
 Der erste erfolgreiche Lauf verwendete noch keine Drosselungseinträge. Der erweiterte Lauf ergänzte diese und den Neustart. Die bekannte Starlette-Warnung zum TestClient trat auf. Die Gesamtsuite wurde nicht wiederholt.
 
 **Offen.** Das manuelle Labor hält die kleinen Nutzdaten vollständig im Speicher. Es belegt weder einen produktiven Sicherungsauftrag noch die externe Authentisierung des Sollwerts. Die Nachführung späterer Sperren, Löschungen und Passwortwechsel, Betriebsrollen und ACLs, Schlüsselverwaltung, Datenträgerfehler, große Bestände, TLS, Windows und ein gemeinsamer Wiederanlauf von Arbeitsplatz und Server bleiben ungeprüft.
+
+## Konkurrierender Rechteentzug und Schemarückweg
+
+Teilnachweis vom 28.12.2026 auf Basis `a5f20a9ac5c58b0117fda2fcb6b19d6ba9dc1a7d`. Zwei neue, unprivilegierte Cluster mit getrennten Zufallszugängen und Ports lauschten ausschließlich auf 127.0.0.1. Die Paketprüfsummen für PostgreSQL 18.7 und seine Werkzeuge entsprachen dem zuvor signaturgeprüften Laborstand. Für age 1.4.0 wurden das geprüfte Go-Archiv 1.27.5, die Go-Prüfsummendatenbank und die Modulprüfsumme verwendet.
+
+### Zwei gleichzeitige Verwaltungsanfragen
+
+- [x] Nach dem Update auf 0002 zwei fiktive Administratoren über getrennte FastAPI-TestClients, SQLAlchemy-Pools, Sitzungen und Backend-Freigaben anmelden. Beide konnten zunächst die Kontenliste lesen.
+- [x] Die erste Anfrage änderte über `PUT /api/v1/users/2` die Mitgliedschaft des zweiten Kontos auf Mitarbeiter. Ein Ereignis am ersten Pool hielt die Transaktion unmittelbar vor dem Commit an. Das zweite Konto versuchte parallel, über `PUT /api/v1/roles/Mitarbeiter` die Rollenrechte zu leeren. PostgreSQL zeigte in `pg_locks` eine wartende Advisory Lock-Anforderung mit blockierendem Prozess. Die zweite Anfrage war noch nicht abgeschlossen.
+- [x] Den Commit zulassen. Die erste Anfrage meldete HTTP 200, die wartende Änderung HTTP 401. Die Mitarbeiterrechte blieben unverändert. Erst nach bestätigtem Entzug folgten fünf weitere Paare aus Kontenabfrage und Rollenänderung mit der alten Sitzung. Alle zehn Anfragen und die eigene Profilabfrage ergaben 401. Das erste Konto behielt Zugriff.
+- [x] Nach erneuter Anmeldung erhielt das zweite Konto beim Lesen der Kontenliste und Ändern der Rolle jeweils 403. Die anschließende berechtigte Änderung der Mitarbeiterrolle durch den ersten Administrator ergab 200 und machte die zweite Sitzung ungültig (401). Nach Neuanmeldung fehlte `Aufgaben.eigene` in der Berechtigungsliste.
+
+Geprüft wurde diese Reihenfolge an vorhandenen Verwaltungsrouten. Das Ergebnis sagt nichts über bereits autorisierte Lesevorgänge, beliebige zeitliche Abläufe, Last oder fachliche Teamzugriffe aus. Der TestClient arbeitete prozessintern. Die bekannte Starlette-Warnung zu httpx blieb bestehen.
+
+### Rückkehr zum Datenstand vor dem Update
+
+- [x] Vor dem Update auf der ruhenden Quelle in Revision 0001 zwei Konten, zwei Administratorzuordnungen, fünf Rollen, eine Konfiguration und zwei Audit-Ereignisse prüfen. Sitzungen und Drosselungseinträge waren leer. Mit `pg_dump -Fc --exclude-table-data=public.sessions` ausschließlich über Prozessleitungen sichern. Dump und separates Labormanifest mit Revision, Länge und SHA-256 im Speicher über age verschlüsseln. Den Sollwert vor der Verschlüsselung getrennt im Prüfprozess halten.
+- [x] Die Quelle auf 0002 aktualisieren und dort den beschriebenen Rechteentzug durchführen. Erst danach beide Bestandteile vollständig entschlüsseln. Der Manifest-Sollwert `31d9f8e9a1871b3b8cd4546811e94e803b5723ae9c8446e36ba242b96be95e31`, die Revision, 13.451 Dumpbytes und deren Prüfsumme stimmten. Der separate Laborvergleich erweitert das produktive Inventarformat nicht.
+- [x] In der leeren Datenbank aus template0 des zweiten Clusters über `pg_restore --no-owner --no-acl --exit-on-error --single-transaction` wiederherstellen. Alle acht öffentlichen Tabellen samt Inhalten, 29 Spaltendefinitionen, drei validierte Fremdschlüsseldefinitionen und drei Sequenzstände entsprachen dem Ausgangsbestand. Die Quelle blieb auf 0002 mit der geänderten Mitgliedschaft.
+- [x] Beide Cluster stoppen und die Entfernung der Datenverzeichnisse sowie der Testidentität prüfen. Keine Klartext-Dumpdatei und keine API am zurückgesicherten Ziel.
+
+**Freigabe gesperrt.** Der alte Stand enthielt erwartungsgemäß wieder die frühere Administratorzuordnung. Vor einer Nutzung sind spätere Rechteentzüge, Sperren, Löschungen und Passwortänderungen aus einem unabhängigen Nachweis nachzuführen. Fehlt dieser, müssen die betroffenen Zugänge gesperrt bleiben. Der Sollwert im Prüfprozess belegt keine externe Herkunft. Der Tag v0.2.0 enthält keine Servermigration und v0.3.0 bereits beide Revisionen. Ein passendes Vorversionsprogramm wurde daher nicht gestartet. Geprüft ist nur der Schemarückweg. Windows, Zielbetrieb mit TLS und vollständiger Versionswechsel bleiben offen. Die Gesamtsuite wurde nicht wiederholt.
