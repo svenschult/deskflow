@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -171,6 +171,12 @@ class MainWindow(QMainWindow):
             planner.edit_requested.connect(self._edit_record)
             planner.delete_requested.connect(self._confirm_delete)
         self.planners["Aufgaben"].complete_requested.connect(self._complete_task)
+        self.planners["Aufgaben"].task_filter.currentIndexChanged.connect(
+            self._display_tasks
+        )
+        self.planners["Kalender"].appointment_filter.currentIndexChanged.connect(
+            self._display_appointments
+        )
         for page in NAVIGATION:
             if page == "Übersicht":
                 scroll = OverviewScroll(self.overview)
@@ -537,6 +543,8 @@ class MainWindow(QMainWindow):
             return
         today = self.today or date.today()
         self.overview.set_date(today)
+        self.planners["Aufgaben"].task_filter.setVisible(not snapshot.demo)
+        self.planners["Kalender"].appointment_filter.setVisible(not snapshot.demo)
         self.profile.setText("Sven" if snapshot.demo else "Lokal")
         self.profile.setAccessibleName(
             "Profil von Sven" if snapshot.demo else "Lokales Profil"
@@ -562,15 +570,10 @@ class MainWindow(QMainWindow):
             self.demo_entries.clear()
             self._ticket_number = 1043
             tasks = [task_entry(task, today) for task in snapshot.tasks]
-            appointments = [
-                appointment_entry(appointment) for appointment in snapshot.appointments
-            ]
             now = datetime.combine(today, datetime.now().time())
             upcoming = [
-                entry
-                for appointment, entry in zip(
-                    snapshot.appointments, appointments, strict=True
-                )
+                appointment_entry(appointment)
+                for appointment in snapshot.appointments
                 if appointment.ends_at > now
             ]
             entries = {
@@ -609,15 +612,67 @@ class MainWindow(QMainWindow):
                 demo=False,
                 overdue=overdue,
             )
-            self.planners["Aufgaben"].display(
-                snapshot.tasks, tasks, "" if tasks else "Keine Aufgaben vorhanden."
-            )
-            self.planners["Kalender"].display(
-                snapshot.appointments,
-                appointments,
-                "" if appointments else "Keine Termine vorhanden.",
-            )
+            self._display_tasks()
+            self._display_appointments()
         self._refresh_search()
+
+    def _display_appointments(self) -> None:
+        if self.snapshot is None or self.snapshot.demo:
+            return
+        page = self.planners["Kalender"]
+        mode = page.appointment_filter.currentText()
+        start = datetime.combine(self.today or date.today(), time.min)
+        tomorrow = start + timedelta(days=1)
+        appointments = self.snapshot.appointments
+        if mode == "Heute":
+            appointments = tuple(
+                item
+                for item in appointments
+                if item.starts_at < tomorrow and item.ends_at > start
+            )
+        elif mode == "Zukünftig":
+            appointments = tuple(
+                item for item in appointments if item.starts_at >= tomorrow
+            )
+        elif mode == "Vergangen":
+            appointments = tuple(item for item in appointments if item.ends_at <= start)
+        empty = (
+            "Keine Termine für diesen Filter."
+            if self.snapshot.appointments
+            else "Keine Termine vorhanden."
+        )
+        page.display(
+            appointments,
+            [appointment_entry(item) for item in appointments],
+            "" if appointments else empty,
+        )
+
+    def _display_tasks(self) -> None:
+        if self.snapshot is None or self.snapshot.demo:
+            return
+        page = self.planners["Aufgaben"]
+        today = self.today or date.today()
+        mode = page.task_filter.currentText()
+        tasks = self.snapshot.tasks
+        if mode == "Erledigt":
+            tasks = tuple(task for task in tasks if task.completed)
+        elif mode in ("Offen", "Überfällig"):
+            tasks = tuple(
+                task
+                for task in tasks
+                if not task.completed
+                and (
+                    mode == "Offen" or (task.due_on is not None and task.due_on < today)
+                )
+            )
+        empty = (
+            "Keine Aufgaben für diesen Filter."
+            if self.snapshot.tasks
+            else "Keine Aufgaben vorhanden."
+        )
+        page.display(
+            tasks, [task_entry(task, today) for task in tasks], "" if tasks else empty
+        )
 
     def open_notifications(self) -> None:
         self._open_dialog(NoticesDialog(self, self.colors, self.motion, self.messages))

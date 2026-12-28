@@ -68,10 +68,25 @@ class PlannerPage(QWidget):
         layout.addWidget(label(name, "heading"))
         frame, contents = card()
         self.status = label("Lokale Daten werden geladen …", "muted", wrap=True)
+        if self.is_tasks:
+            self.task_filter = QComboBox()
+            self.task_filter.setAccessibleName("Aufgaben filtern")
+            self.task_filter.addItems(["Alle", "Offen", "Erledigt", "Überfällig"])
+            self.task_filter.hide()
+            contents.addWidget(self.task_filter)
+        else:
+            self.appointment_filter = QComboBox()
+            self.appointment_filter.setAccessibleName("Termine filtern")
+            self.appointment_filter.addItems(
+                ["Alle", "Heute", "Zukünftig", "Vergangen"]
+            )
+            self.appointment_filter.hide()
+            contents.addWidget(self.appointment_filter)
         contents.addWidget(self.status)
         self.list = QListWidget()
         self.list.setAccessibleName(name)
         self.list.currentRowChanged.connect(self._selection_changed)
+        self.list.itemSelectionChanged.connect(self._selection_changed)
         self.list.itemActivated.connect(lambda: self.edit.click())
         contents.addWidget(self.list)
         actions = QHBoxLayout()
@@ -118,10 +133,16 @@ class PlannerPage(QWidget):
 
     def set_available(self, available: bool) -> None:
         self.available = available
+        if self.is_tasks:
+            self.task_filter.setEnabled(available)
+        else:
+            self.appointment_filter.setEnabled(available)
         self.create.setEnabled(available)
         self._selection_changed()
 
     def _selected(self) -> Task | Appointment | None:
+        if self.list.currentItem() is None or not self.list.currentItem().isSelected():
+            return None
         index = self.list.currentRow()
         return self.records[index] if 0 <= index < len(self.records) else None
 
@@ -163,7 +184,6 @@ class PlannerDialog(StyledDialog):
             self.kind.setEnabled(False)
         form.addRow("&Typ", self.kind)
         self.title = QLineEdit(record.title if record else "")
-        self.title.setMaxLength(100)
         form.addRow("T&itel", self.title)
 
         self.has_due = QCheckBox("Fälligkeitsdatum festlegen")

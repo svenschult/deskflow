@@ -46,3 +46,27 @@ Die isolierte Datei enthielt nur die Demo-Einstellung. Keine Fachtabelle enthiel
 | Status | In 0.3.0 behoben und unter Windows geprüft |
 
 Der Rückweg aktiviert die bestehende Ansicht und widerruft die administrative Freigabe. Bei fehlender Verbindung bleibt die oben genannte Einschränkung zum Widerruf bestehen.
+
+## DF-004: Serversitzung nach fehlgeschlagener Speicherung
+
+In 0.3.0 konnte der Server eine Sitzung anlegen, deren Token der Client anschließend nicht speichern konnte. Der Schreibaufruf lag vor der Fehlerbehandlung. Die Sitzung konnte bis zum Ablauf bestehen bleiben. Im Entwicklungszweig versucht der Client den Widerruf unmittelbar mit dem gerade empfangenen Token. Die Anmeldung bleibt gesperrt. Mit simuliertem Speicher und HTTP-Dienst geprüft. Ein fehlgeschlagener Widerruf bleibt als Betriebsrisiko bestehen.
+
+## DF-005: Lokale Sitzung nach Löschfehler weiter aktiv
+
+In 0.3.0 verhinderte ein Fehler beim Löschen des Tokens das Zurücksetzen des lokalen Anmeldestatus. Im Entwicklungszweig sperrt DeskFlow die Sitzung einschließlich des zugehörigen Backend-Zugangs vor dem Speicherzugriff. Mit bestätigtem und ausgebliebenem Serverwiderruf im simulierten Desktopablauf geprüft. Der Client merkt sich die betroffene Eintragskennung nur bis zum Ende seiner eigenen Laufzeit. Die Bereinigung über einen Neustart hinweg und die Prüfung am echten Windows-Anmeldespeicher stehen aus.
+
+## DF-006: Verlorener Zugriff bei laufender Sitzung
+
+Die Nachprüfung des Entwicklungsstands nach DF-004 und DF-005 zeigte, dass bei einem Lesefehler oder fehlenden Token der gemeinsame Anmeldestatus aktiv bleiben konnte. Eine bereits geöffnete Verwaltung konnte weiterhin Daten anzeigen. Im korrigierten Entwicklungszweig beenden beide Fenster den geschützten Zugriff bei der nächsten betroffenen Anfrage. Ohne lesbares Token ist ein Widerruf auf dem Server nicht bestätigt. Die Sitzung kann dort bis zum Ablauf gültig bleiben. Mit simuliertem Lesefehler, fehlendem Eintrag, Status 401 und verzögerter Antwort geprüft.
+
+## DF-007: Unklarer Speicherstand nach Verbindungsabbruch
+
+Im Entwicklungsstand `ac48bf4` ersetzte die Meldung über die Backend-Sperre oder den fehlenden Serverwiderruf die ursprüngliche Fehlermeldung. Nach einer unterbrochenen Profil- oder Kontenänderung war dadurch nicht erkennbar, dass die Änderung bereits gespeichert sein konnte. Im Zweig `fix/verbindungsfehler` bleiben beide Hinweise erhalten. Geprüft wurden simulierte Abbrüche, Zeitüberschreitungen, HTTP 503, ungültiges JSON, unerwartete Antworttypen und ein Sitzungsverlust beim Widerruf der Backend-Freigabe. Den tatsächlichen Stand müssen Nutzer vor einer erneuten Änderung prüfen.
+
+## DF-008: Ungespeicherte Änderungen beim Verlassen des Backends
+
+Im Stand `bdfe920` schloss „Zurück zum Arbeitsbereich“ das Backend trotz geänderter Servereinstellungen ohne Rückfrage. Der Entwicklungszweig `fix/sperrhinweise` fragt vor dem freiwilligen Verlassen bei geänderten Servereinstellungen oder Rollenrechten nach. Mit Qt ohne sichtbares Fenster und simulierten Antworten geprüft. Bei einer Sicherheitssperre gehen ungespeicherte Eingaben weiterhin verloren. Der direkte Rollenwechsel wird unter DF-009 behandelt.
+
+## DF-009: Verlust geänderter Berechtigungen beim Rollenwechsel
+
+Im Stand `8c4fc81` ersetzte die Auswahl einer anderen Rolle die geänderte Rechteauswahl sofort. Im Entwicklungszweig `fix/rollenwechsel` lässt sich der Wechsel abbrechen oder der Entwurf ausdrücklich verwerfen. Der Wechsel selbst speichert nichts. Bei einer Sicherheitssperre werden Entwürfe weiterhin verworfen. Die Prüfung erfolgte mit simulierten Serverantworten und Qt ohne sichtbares Fenster.

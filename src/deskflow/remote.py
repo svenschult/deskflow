@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QMainWindow,
@@ -108,6 +109,10 @@ class RemoteWindow(QMainWindow):
     def login_page(self, message: str = "Nicht angemeldet") -> None:
         self.timer.stop()
         self.user = {}
+        if self.backend and not self.backend.locked:
+            self.backend.lock()
+        for dialog in self.findChildren(QDialog):
+            dialog.reject()
         self.nav.hide()
         self.brand.show()
         self.nav.space.hide()
@@ -343,7 +348,10 @@ class RemoteWindow(QMainWindow):
         dialog.deleteLater()
 
     def ping(self) -> None:
-        if not self.worker.busy and not QApplication.activeModalWidget():
+        modal = QApplication.activeModalWidget()
+        if not self.worker.busy and (
+            not modal or (self.backend and modal.parentWidget() is self.backend)
+        ):
             self.call("GET", "me", lambda _: None)
 
     def call(
@@ -364,6 +372,9 @@ class RemoteWindow(QMainWindow):
 
         def done(data: dict, error: ClientError | None) -> None:
             self.centralWidget().setEnabled(True)
+            if not self.client.logged and (self.user or not error):
+                self.login_page(self.client.session_notice or "Bitte erneut anmelden.")
+                return
             if error:
                 if (
                     error.status == 401
@@ -383,17 +394,18 @@ class RemoteWindow(QMainWindow):
 
         self.worker.start(work, done)
 
-    def logout(self, notice: str = "Abgemeldet") -> None:
+    def logout(self, notice: str = "") -> None:
         self.leaving = True
         self.timer.stop()
         if self.backend:
-            self.backend.close()
+            self.backend.lock()
         self.login_page("Abmeldung läuft …")
         self.centralWidget().setEnabled(False)
 
         def done(data: dict, error: ClientError | None) -> None:
             self.centralWidget().setEnabled(True)
-            self.message.setText(str(error) if error else notice)
+            status = str(error) if error else "Abgemeldet"
+            self.message.setText(f"{notice} {status}".strip())
 
         self.worker.start(self.client.logout, done)
 
@@ -403,16 +415,16 @@ class RemoteWindow(QMainWindow):
             return
         self.leaving = True
         if self.backend:
-            self.backend.close()
+            self.backend.lock()
         if self.client.logged:
             event.ignore()
             self.timer.stop()
             self.centralWidget().setEnabled(False)
 
             def finish(data: dict, error: ClientError | None) -> None:
-                if self.client.logged:
+                if error or self.client.logged:
                     self.centralWidget().setEnabled(True)
-                    self.message.setText("Anmeldespeicher prüfen.")
+                    self.login_page(str(error) if error else "Anmeldespeicher prüfen.")
                     return
                 self.close()
 

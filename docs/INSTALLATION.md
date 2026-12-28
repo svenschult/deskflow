@@ -10,6 +10,27 @@ py -3.13 -m venv .venv
 
 PySide6 (ab 6.8 bis unter 7) wird über das Projekt installiert. SQLite gehört zur Python-Standardbibliothek. Ein Server, Docker und Google-Zugangsdaten sind für den Einzelplatzbetrieb mit 0.3.0 nicht erforderlich.
 
+## Paket und Startverzeichnis prüfen
+
+Eine editierbare Installation verweist auf den Quellbaum, aus dem sie eingerichtet wurde. Ein Wechsel des Arbeitsverzeichnisses wechselt diese Zuordnung nicht. Prüfe im gewünschten Projektverzeichnis zunächst den Interpreter und die Modulauflösung ohne geerbten Python-Suchpfad. Für eine getrennte Umgebung den Interpreterpfad entsprechend anpassen.
+
+```powershell
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python -I -B -c "import sys, importlib.metadata as m, importlib.util as u; print(sys.version); print(m.version('deskflow')); print(u.find_spec('deskflow').origin)"
+```
+
+Bei der oben beschriebenen editierbaren Installation muss der Pfad zu `src\deskflow\__init__.py` im vorgesehenen Projekt gehören. Bei einer Abweichung zuerst die Umgebung klären. Für den Start aus einem anderen vertrauenswürdigen Ordner kann anschließend derselbe absolute Interpreterpfad mit `& $python -I -m deskflow` verwendet werden. Dieser reguläre Start nutzt das Windows-Profil.
+
+### Entwicklungsprüfung P0.4a
+
+Am 27.12.2026 wurden unter Windows Python 3.13.17 (64 Bit), PySide6 6.12.1, HTTPX 0.29.0, keyring 25.7.0, pytest 9.2.0 und Ruff 0.17.7 festgestellt. Diese Versionen liegen in den Bereichen aus [pyproject.toml](../pyproject.toml). Die Angaben sind eine Momentaufnahme. Die Projektdatei lässt mehrere Versionen zu.
+
+Die vorhandene Umgebung meldete DeskFlow 0.3.0 in den Metadaten von `site-packages` und `src`. Aus einem temporären Verzeichnis verwies die isolierte Modulsuche auf den ursprünglichen Checkout. Die Versionsnummer allein unterscheidet die Entwicklungszweige daher nicht.
+
+Die [Starttests](../tests/test_deskflow.py) setzen im Kindprozess den absoluten Quellpfad des geprüften Worktrees und starten den Moduleinstieg über `run_module` in einem fremden Verzeichnis. Sie vergleichen Modulpfad und angezeigte Anwendungsversion mit dem Projekt, laden das Symbol und prüfen nach einem Neustart synthetische Aufgaben und Termine. Qt läuft offscreen. Temporäre INI-Verzeichnisse ersetzen die Einstellungen, eine Attrappe liefert den lokalen Qt-Datenordner. DeskFlow bildet den SQLite-Pfad selbst. Im Arbeitsverzeichnis darf keine Datenbank entstehen.
+
+Offen bleiben der native Windows-Profilpfad, die installierte GUI-Verknüpfung, eine frische Installation samt Paketinhalt, Update und Rückkehr zur vorherigen Version mit erhaltenen Testdaten sowie PostgreSQL-Migrationen und TLS-Prüfung im getrennten Labor.
+
 ## Erster Start im Einzelplatzbetrieb
 
 Beim ersten Start legt DeskFlow die Datei **`deskflow.sqlite3`** im lokalen Qt-Anwendungsverzeichnis an. Unter Windows ist das üblicherweise `%LOCALAPPDATA%\DeskFlow`. Aufgaben, Termine und die Einstellung für den Demonstrationsmodus bleiben nach einem Neustart erhalten. Fenstergeometrie, Seitenleistenmodus und Darstellung speichert Qt weiterhin über `QSettings`.

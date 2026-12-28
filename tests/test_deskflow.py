@@ -1,7 +1,10 @@
+import json
 import os
+import sqlite3
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
+from dataclasses import asdict, replace
 from datetime import date, datetime
 from pathlib import Path
 from time import monotonic
@@ -14,7 +17,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from deskflow.components import LoadingBar
 from deskflow.database import Database
-from deskflow.models import ApplicationSetting, Task
+from deskflow.models import ApplicationSetting, Appointment, Task
 from deskflow.motion import SLOW
 from deskflow.theme import DARK, LIGHT, Size
 from deskflow.window import NAVIGATION, MainWindow
@@ -76,29 +79,48 @@ assert seen==["lokal","server","lokal"],seen
     assert result.returncode == 0, result.stderr
 
 
-def test_application_starts(tmp_path: Path) -> None:
+def check_start(
+    tmp_path: Path, tasks: list[Task], appointments: list[Appointment]
+) -> None:
     script = """
+import json
+import tomllib
+from dataclasses import asdict
 from runpy import run_module
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtCore import QSettings, QStandardPaths, QTimer
 from PySide6.QtWidgets import QApplication
 
-from deskflow.database import Database
-from deskflow.window import MainWindow
+import deskflow
 
+profile = Path(sys.argv[1])
+root = Path(sys.argv[2])
+assert Path(deskflow.__file__).resolve() == root / "src" / "deskflow" / "__init__.py"
+version = tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["project"]["version"]
 QSettings.setDefaultFormat(QSettings.Format.IniFormat)
-QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, sys.argv[1])
-original_init = MainWindow.__init__
-original_show = MainWindow.show
+for scope in (QSettings.Scope.UserScope, QSettings.Scope.SystemScope):
+    QSettings.setPath(QSettings.Format.IniFormat, scope, str(profile / scope.name))
 
-def initialize(window,settings):
-    original_init(window,settings=settings, database=Database(Path(sys.argv[1]) / "deskflow.sqlite3"))
+from deskflow import window as desktop
 
-MainWindow.__init__ = initialize
+class TestPaths:
+    StandardLocation = QStandardPaths.StandardLocation
+
+    @staticmethod
+    def writableLocation(location):
+        assert location == QStandardPaths.StandardLocation.AppLocalDataLocation
+        return str(profile)
+
+desktop.QStandardPaths = TestPaths
+original_show = desktop.MainWindow.show
 
 def show(window):
+    assert window.database.path == profile / "deskflow.sqlite3"
+    assert Path(window.settings.fileName()).is_relative_to(profile / "UserScope")
+    assert QApplication.applicationVersion() == version
+    assert not QApplication.windowIcon().pixmap(32, 32).isNull()
     original_show(window)
     assert window.isVisible()
     def wait_for_database():
@@ -106,30 +128,47 @@ def show(window):
             QTimer.singleShot(10, wait_for_database)
         else:
             assert window.snapshot is not None
-            assert [task.title for task in window.snapshot.tasks] == sys.argv[2:]
+            print(json.dumps([asdict(row) for row in window.snapshot.tasks], default=str))
+            print(json.dumps([asdict(row) for row in window.snapshot.appointments], default=str))
             QApplication.instance().quit()
     QTimer.singleShot(0, wait_for_database)
 
-MainWindow.show = show
+desktop.MainWindow.show = show
 run_module("deskflow", run_name="__main__")
 """
 
-    def start(*expected_tasks: str) -> None:
-        result = subprocess.run(
-            [sys.executable, "-c", script, str(tmp_path), *expected_tasks],
-            check=False,
-            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-        assert result.returncode == 0, result.stderr
+    expected = [
+        json.dumps([asdict(row) for row in rows], default=str)
+        for rows in (tasks, appointments)
+    ]
+    root = Path(__file__).resolve().parents[1]
+    cwd = tmp_path / "Fremdes Arbeitsverzeichnis"
+    cwd.mkdir(exist_ok=True)
+    result = subprocess.run(
+        [sys.executable, "-B", "-P", "-c", script, str(tmp_path), str(root)],
+        cwd=cwd,
+        check=False,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(root / "src"),
+            "QT_QPA_PLATFORM": "offscreen",
+        },
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == expected
+    assert not (cwd / "deskflow.sqlite3").exists()
 
-    start()
+
+def test_application_starts(tmp_path: Path) -> None:
+    check_start(tmp_path, [], [])
     path = tmp_path / "deskflow.sqlite3"
     assert path.is_file()
-    Database(path).save_task(Task(title="Prüfung nach Neustart"))
-    start("Prüfung nach Neustart")
+    task = Task(title="Prüfung nach Neustart")
+    Database(path).save_task(task)
+    check_start(tmp_path, [replace(task, id=1)], [])
 
 
 @pytest.fixture(scope="module")
@@ -536,6 +575,82 @@ def test_local_planner_workflows(
         restored.close()
 
 
+def test_planner_privacy(
+    application: QApplication, settings: QSettings, database: Database
+) -> None:
+    database.initialize()
+    for person in ("A", "B"):
+        database.save_task(
+            Task(title=f"Person {person} Aufgabe", due_on=date(2026, 12, 15))
+        )
+        database.save_appointment(
+            Appointment(
+                title=f"Person {person} Termin",
+                starts_at=datetime(2026, 12, 15, 10),
+                ends_at=datetime(2026, 12, 15, 11),
+            )
+        )
+    initial = database.snapshot()
+    task, other_task = initial.tasks
+    meeting, other_meeting = initial.appointments
+    corrected_task = replace(task, title="Person A Aufgabe korrigiert")
+    corrected_meeting = replace(meeting, title="Person A Termin korrigiert")
+    completed = replace(corrected_task, completed=True)
+
+    for action in ("Abbrechen", "Löschen"):
+        window = MainWindow(settings=settings, database=Database(database.path))
+        window.show()
+        try:
+            assert wait_for(lambda window=window: not window.database_busy, 3000)
+            for name, corrected in (
+                ("Aufgaben", corrected_task),
+                ("Kalender", corrected_meeting),
+            ):
+                window.open_page(name)
+                page = window.planners[name]
+                matches = page.list.findItems("Person A ", Qt.MatchFlag.MatchStartsWith)
+                assert len(matches) == 1
+                page.list.setCurrentItem(matches[0])
+                assert page.list.currentItem().text().startswith("Person A ")
+                if action == "Abbrechen":
+                    page.edit.click()
+                    window._dialog.title.setText(corrected.title)
+                    window._dialog.submit.click()
+                    assert wait_for(lambda window=window: window._dialog is None, 3000)
+                    if name == "Aufgaben":
+                        assert database.snapshot().tasks == (corrected_task, other_task)
+                        page.complete.click()
+                        assert wait_for(
+                            lambda window=window: not window.database_busy, 3000
+                        )
+                page.delete.click()
+                dialog = window._dialog
+                assert any(
+                    corrected.title in label.text()
+                    for label in dialog.findChildren(QLabel)
+                )
+                buttons = {b.text(): b for b in dialog.findChildren(QPushButton)}
+                assert buttons["Abbrechen"].isDefault()
+                buttons[action].click()
+                assert wait_for(
+                    lambda window=window: (
+                        window._dialog is None and not window.database_busy
+                    ),
+                    3000,
+                )
+        finally:
+            window.close()
+        tasks = [other_task]
+        meetings = [other_meeting]
+        if action == "Abbrechen":
+            tasks.append(completed)
+            meetings.insert(0, corrected_meeting)
+        saved = database.snapshot()
+        assert list(saved.tasks) == tasks
+        assert list(saved.appointments) == meetings
+        check_start(database.path.parent, tasks, meetings)
+
+
 def test_database_startup_error_can_be_retried(
     application: QApplication, settings: QSettings, database: Database
 ) -> None:
@@ -583,19 +698,59 @@ def test_demo_mode_hides_local_data_and_does_not_save_examples(
     assert not window.messages
 
 
-def test_overview_reads_local_metrics(
-    application: QApplication, settings: QSettings, database: Database
+@pytest.mark.parametrize(
+    ("source_table", "expected"),
+    [
+        ("emails", {"subject", "sender", "received_at", "unread", "id"}),
+        ("tickets", {"number", "title", "status", "id"}),
+    ],
+)
+def test_overview_columns(
+    database: Database, source_table: str, expected: set[str]
 ) -> None:
+    database.initialize()
+    # Beide Abfragen lesen die interne ID für die Sortierung.
+    columns = set()
+
+    def observe(action, table, column, schema, source):
+        if action == sqlite3.SQLITE_READ and table == source_table:
+            columns.add(column)
+        return sqlite3.SQLITE_OK
+
+    with database.transaction() as connection:
+        connection.set_authorizer(observe)
+        database._snapshot(connection)
+    assert columns == expected
+
+
+def test_overview_reads_local_metrics(
+    application: QApplication,
+    settings: QSettings,
+    database: Database,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    marker = "Synthetischer Volltext"
+    caplog.set_level("DEBUG")
     database.initialize()
     database.save_task(Task(title="Prüfung", due_on=date(2026, 12, 10)))
     with database.transaction(write=True) as connection:
+        email_id = connection.execute(
+            """INSERT INTO emails (subject, sender, received_at, body, provider, account_id, collection_id, external_id)
+            VALUES (?, ?, ?, ?, 'test', 'konto', 'ordner', 'extern')""",
+            (
+                "Fiktive Rückfrage",
+                "kontakt@example.invalid",
+                "2026-12-11T08:30:00",
+                marker,
+            ),
+        ).lastrowid
+        connection.execute("INSERT INTO customers (id, name) VALUES (41, 'Testfirma')")
+        connection.execute("""INSERT INTO contacts (id, name, email, customer_id)
+                            VALUES (52, 'Testkontakt', 'probe@example.invalid', 41)""")
         connection.execute(
-            "INSERT INTO emails (subject, sender, received_at) VALUES (?, ?, ?)",
-            ("Fiktive Rückfrage", "kontakt@example.invalid", "2026-12-11T08:30:00"),
-        )
-        connection.execute(
-            "INSERT INTO tickets (number, title) VALUES (?, ?)",
-            ("DF-1", "Fiktive Anfrage"),
+            """INSERT INTO tickets (number, title, status, customer_id, contact_id, email_id)
+            VALUES ('DF-1', 'Fiktive Anfrage', 'in_bearbeitung', 41, 52, ?)""",
+            (email_id,),
         )
     widget = MainWindow(date(2026, 12, 11), settings, database=database)
     widget.show()
@@ -606,6 +761,29 @@ def test_overview_reads_local_metrics(
         assert widget.overview.metrics["Aufgaben"].value.text() == "1"
         assert "1 überfällig" in widget.overview.summary.text()
         assert "Fiktive Rückfrage · E-Mails" in widget.search_results
+        assert "Fiktive Anfrage · Tickets" in widget.search_results
+        (ticket,) = widget.snapshot.tickets
+        assert ticket.number == "DF-1" and ticket.status == "in_bearbeitung"
+        assert (ticket.customer_id, ticket.contact_id, ticket.email_id) == (
+            None,
+            None,
+            None,
+        )
+        assert ticket.id is None
+        (mail,) = widget.snapshot.emails
+        assert mail.sender == "kontakt@example.invalid"
+        assert mail.received_at == datetime(2026, 12, 11, 8, 30)
+        assert mail.unread is True
+        assert mail.id is None and mail.external_id is None
+        assert marker not in repr(widget.snapshot)
+        assert marker not in caplog.text
+        with database.transaction() as connection:
+            row = connection.execute("SELECT body, external_id FROM emails").fetchone()
+            assert tuple(row) == (marker, "extern")
+            links = connection.execute(
+                "SELECT customer_id, contact_id, email_id FROM tickets"
+            ).fetchone()
+            assert tuple(links) == (41, 52, email_id)
     finally:
         widget.close()
 
@@ -630,3 +808,208 @@ def test_database_lock_does_not_block_navigation(
         assert widget.snapshot is not None
     finally:
         widget.close()
+
+
+def test_local_editor_retries_only_on_submit(window, monkeypatch):
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    original = window.database.save_task
+    attempts = []
+
+    def save(record):
+        attempts.append(record.title)
+        if len(attempts) == 1:
+            raise OSError("Interner Testmarker")
+        return original(record)
+
+    monkeypatch.setattr(window.database, "save_task", save)
+    window.open_creation("Aufgaben")
+    editor = window._dialog
+    editor.title.setText("Erster Entwurf")
+    editor.submit.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert editor.isVisible() and editor.submit.isEnabled()
+    assert editor.title.text() == "Erster Entwurf"
+    assert editor.error.isVisible() and "Testmarker" not in editor.error.text()
+    assert attempts == ["Erster Entwurf"] and not window.database.snapshot().tasks
+    editor.title.setText("Geprüfter Entwurf")
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert [t.title for t in window.database.snapshot().tasks] == ["Geprüfter Entwurf"]
+    assert attempts == ["Erster Entwurf", "Geprüfter Entwurf"]
+
+
+@pytest.mark.parametrize(
+    ("area", "field"), [("Aufgaben", "tasks"), ("Kalender", "appointments")]
+)
+def test_planner_preserves_long_title(window, area, field):
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    window.open_page(area)
+    page = window.planners[area]
+    page.create.click()
+    editor = window._dialog
+    title = "A" * 99 + "📅"
+    editor.title.insert(title + "B")
+    editor.submit.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert not getattr(window.database.snapshot(), field)
+    assert page.list.count() == 0
+    assert editor.isVisible() and editor.title.text() == title + "B"
+    assert editor.error.isVisible() and "100" in editor.error.text()
+    editor.title.backspace()
+    editor.submit.click()
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert [item.title for item in getattr(window.database.snapshot(), field)] == [
+        title
+    ]
+    assert page.list.count() == 1
+
+
+def test_task_filter(window, monkeypatch):
+    window.open_page("Aufgaben")
+    page = window.planners["Aufgaben"]
+    selector = page.task_filter
+    assert selector.isHidden()
+    yesterday = date(2026, 12, 10)
+    for task in (
+        Task(title="Gleich", due_on=yesterday),
+        Task(title="Heute", due_on=window.today),
+        Task(title="Morgen", due_on=date(2026, 12, 12)),
+        Task(title="Ohne"),
+        Task(title="Gleich", due_on=yesterday, completed=True),
+    ):
+        window.database.save_task(task)
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    before = window.database.snapshot()
+    assert selector.isVisible() and selector.currentText() == "Alle"
+    assert page.records == before.tasks
+    page.list.setCurrentRow(4)
+    with monkeypatch.context() as guard:
+        guard.setattr(
+            window.database, "transaction", lambda **kw: pytest.fail("Datenbankzugriff")
+        )
+        for mode, expected in [
+            ("Erledigt", before.tasks[4:]),
+            ("Offen", before.tasks[:4]),
+            ("Überfällig", before.tasks[:1]),
+            ("Alle", before.tasks),
+        ]:
+            selector.setCurrentText(mode)
+            assert page.records == expected and page.list.count() == len(expected)
+            assert window.overview.metrics["Aufgaben"].value.text() == "4"
+            if mode == "Erledigt":
+                assert page.list.currentRow() == 0 and not page.complete.isEnabled()
+            else:
+                assert page.list.currentRow() == -1
+                assert not any(
+                    b.isEnabled() for b in (page.edit, page.delete, page.complete)
+                )
+    assert window.database.snapshot() == before
+    selector.setCurrentText("Erledigt")
+    page.list.setCurrentRow(0)
+    page.edit.click()
+    assert window._dialog.record.id == before.tasks[4].id
+    window._dialog.reject()
+    page.delete.click()
+    next(
+        b for b in window._dialog.findChildren(QPushButton) if b.text() == "Löschen"
+    ).click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert window.database.snapshot().tasks == before.tasks[:4]
+    assert page.list.count() == 0 and page.status.isVisible()
+    selector.setCurrentText("Überfällig")
+    page.list.setCurrentRow(0)
+    page.complete.click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert page.list.count() == 0 and page.list.currentRow() == -1
+    assert not any(b.isEnabled() for b in (page.edit, page.delete, page.complete))
+    selector.setCurrentText("Erledigt")
+    assert page.records == (replace(before.tasks[0], completed=True),)
+    assert window.overview.metrics["Aufgaben"].value.text() == "3"
+
+
+def test_appointment_filter(window, monkeypatch):
+    window.open_page("Kalender")
+    page = window.planners["Kalender"]
+    selector = page.appointment_filter
+    assert selector.isHidden() and page.list.count() > 0
+    for start, end in [
+        ((9, 12), (13, 12)),
+        ((10, 12), (11, 0)),
+        ((10, 23), (11, 1)),
+        ((11, 0), (12, 0)),
+        ((11, 23), (12, 2)),
+        ((12, 0), (12, 1)),
+    ]:
+        window.database.save_appointment(
+            Appointment(
+                title="Gleicher Titel",
+                starts_at=datetime(2026, 12, *start),
+                ends_at=datetime(2026, 12, *end),
+            )
+        )
+    window.preferences.demo.setChecked(False)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    before = window.database.snapshot()
+    items = before.appointments
+    metric = window.overview.metrics["Kalender"].value
+    count = metric.text()
+    assert selector.isVisible() and selector.currentText() == "Alle"
+    assert page.records == items
+    page.list.setCurrentRow(2)
+    with monkeypatch.context() as guard:
+        guard.setattr(
+            window.database, "transaction", lambda **kw: pytest.fail("Datenbankzugriff")
+        )
+        selector.setCurrentText("Heute")
+        assert page.records == (items[0], *items[2:5])
+        assert page.list.currentRow() == 1 and page.edit.isEnabled()
+        selector.setCurrentText("Vergangen")
+        assert page.records == (items[1],)
+        assert page.list.currentRow() == -1
+        assert not page.edit.isEnabled() and not page.delete.isEnabled()
+        selector.setCurrentText("Zukünftig")
+        assert page.records == (items[5],)
+        assert metric.text() == count
+    assert window.database.snapshot() == before
+
+    page.list.setCurrentRow(0)
+    page.edit.click()
+    editor = window._dialog
+    assert editor.record.id == items[5].id
+    editor.start.setDateTime(datetime(2026, 12, 11, 14))
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert selector.currentText() == "Zukünftig"
+    assert page.list.count() == 0 and page.status.isVisible()
+    assert not page.edit.isEnabled() and not page.delete.isEnabled()
+    page.create.click()
+    editor = window._dialog
+    editor.title.setText("Gleicher Titel")
+    editor.start.setDateTime(datetime(2026, 12, 13, 10))
+    editor.end.setDateTime(datetime(2026, 12, 13, 11))
+    editor.submit.click()
+    assert wait_for(lambda: window._dialog is None, 3000)
+    assert len(page.records) == 1 and page.records[0].id not in {
+        item.id for item in items
+    }
+    page.list.setCurrentRow(0)
+    page.delete.click()
+    next(
+        b for b in window._dialog.findChildren(QPushButton) if b.text() == "Löschen"
+    ).click()
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert page.list.count() == 0 and not page.delete.isEnabled()
+    selector.setCurrentText("Alle")
+    assert set(page.records) == {
+        *items[:5],
+        replace(items[5], starts_at=datetime(2026, 12, 11, 14)),
+    }
+    selector.setCurrentText("Zukünftig")
+    assert page.list.count() == 0
+    window.preferences.demo.setChecked(True)
+    assert wait_for(lambda: not window.database_busy, 3000)
+    assert selector.isHidden() and not page.records and page.list.count() > 0
