@@ -2,7 +2,7 @@
 
 import secrets
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 import sqlalchemy as sa
@@ -46,7 +46,13 @@ def _block(c: sa.Connection) -> None:
 
 
 @contextmanager
-def quarantined_fixture(source: sqlite3.Connection) -> Iterator[sa.Engine]:
+def quarantined_fixture(
+    source: sqlite3.Connection,
+    *,
+    importer: Callable[
+        [sqlite3.Connection, sqlite3.Connection], None
+    ] = sqlite3.Connection.backup,
+) -> Iterator[sa.Engine]:
     """Nur ruhende synthetische Quellen. Das private Ziel dient ausschließlich Sperrtests."""
     target = sa.create_engine(
         "sqlite://",
@@ -65,7 +71,7 @@ def quarantined_fixture(source: sqlite3.Connection) -> Iterator[sa.Engine]:
                 raise QuarantineError("Unzulässige Testquelle.")
             with target.begin() as conn:
                 raw = conn.connection.driver_connection
-                source.backup(raw)
+                importer(source, raw)
                 raw.execute("PRAGMA foreign_keys=ON")
                 raw.execute("PRAGMA trusted_schema=OFF")
                 raw.execute("BEGIN IMMEDIATE")

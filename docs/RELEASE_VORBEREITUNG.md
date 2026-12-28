@@ -56,3 +56,7 @@ Erst nach gesonderter Freigabe durchführen. Bisher wurde ausschließlich der [R
 - [ ] Vor dem Update den Ausgangsstand und die Sollmengen festhalten. Migration am Testbestand prüfen und einen Abbruch simulieren. Rollback mit passender Vorversion von Anwendung und Daten nachweisen.
 - [ ] In einer zweiten, leeren Umgebung getrennt wiederherstellen. Falschen Schlüssel, Manipulation und Platzmangel ohne Teilübernahme prüfen. Nach Neustart Beziehungen, Aufgaben, Einstellungen und Rechte vergleichen. Alte Sitzungen und Freigaben müssen ungültig bleiben.
 - [ ] Versionen, Prüfsummen, Dauer, Datenverlust und Abweichungen ohne Geheimnisse protokollieren. Freigabe erst nach Bewertung der offenen Befunde.
+
+### Windows-Abnahme der Zugriffssperre bleibt offen
+
+Der [Controller-Test](SICHERUNGSKONZEPT.md#zugriffssperre-außerhalb-des-importziels) lief unter Linux. Eine neue Instanz startet gesperrt. Ein nativer Windows-Neustart wurde nicht geprüft. Für eine spätere Abnahme kommt ein separat freigegebenes, isoliertes Windows-Testsystem mit fiktiven Profilen und einem getrennten Datenbankziel infrage. Vor dem Import und nach erzwungenem Prozessabbruch, Rollback und Rechnerneustart prüfen, dass weder ein zweiter Serverprozess noch ein normaler Anwendungszugang das Ziel erreichen. Erst nach unabhängigem Rechteabgleich darf eine gesonderte Betreiberfreigabe vorgesehen werden. Es wurde kein Windows-System eingerichtet.

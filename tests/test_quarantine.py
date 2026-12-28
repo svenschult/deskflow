@@ -164,3 +164,125 @@ def test_quarantine_rejects_previous_schema():
             pytest.fail("Altes Schema übergeben")
     finally:
         engine.dispose()
+
+
+def assert_closed(client, headers, pw):
+    assert client.get("/api/v1/status").status_code == 503
+    assert client.get("/api/v1/users", headers=headers).status_code == 503
+    assert (
+        client.post(
+            "/api/v1/login", json={"username": "alpha", "password": pw}
+        ).status_code
+        == 503
+    )
+
+
+def test_restore_barrier(source):
+    from deskflow.server.restore import RestoreController
+
+    db, headers, pw, _ = source
+    db.execute("CREATE TABLE restored_approval(allowed INTEGER)")
+    db.execute("INSERT INTO restored_approval VALUES (1)")
+    db.commit()
+    controller = RestoreController()
+    with TestClient(controller.api) as client:
+
+        def check():
+            assert_closed(client, headers, pw)
+
+        def copy(src, dst):
+            check()
+            src.backup(dst)
+            assert (
+                dst.execute("SELECT allowed FROM restored_approval").fetchone()[0] == 1
+            )
+            assert (
+                dst.execute("SELECT count(*) FROM accounts WHERE active").fetchone()[0]
+                == 2
+            )
+            check()
+
+        def verify_report(report):
+            check()
+            return report.blocked_accounts == 2
+
+        check()
+        with controller.restore_fixture(
+            db, importer=copy, verify=verify_report
+        ) as report:
+            assert report.blocked_accounts == 2
+            check()
+        check()
+    with TestClient(RestoreController().api) as fresh:
+        assert_closed(fresh, headers, pw)
+
+
+@pytest.mark.parametrize(
+    "fault", ["import", "block", "commit", "unchecked", "verify", "exception"]
+)
+def test_restore_barrier_failure(source, fault, monkeypatch):
+    from deskflow.server.restore import RestoreController
+
+    db, headers, pw, _ = source
+    controller = RestoreController()
+    rollbacks = []
+    checks = []
+    with TestClient(controller.api) as client:
+
+        def check():
+            assert_closed(client, headers, pw)
+
+        def copy(src, dst):
+            src.backup(dst)
+            check()
+            if fault == "import":
+                raise sqlite3.OperationalError("Testmarker")
+            if fault == "commit":
+
+                def authorize(action, op, *_):
+                    if action == sqlite3.SQLITE_TRANSACTION and op == "COMMIT":
+                        return sqlite3.SQLITE_DENY
+                    return sqlite3.SQLITE_OK
+
+                dst.set_authorizer(authorize)
+
+        original = quarantine._block
+
+        def block(c):
+            if fault == "unchecked":
+                return
+            original(c)
+            check()
+            if fault == "block":
+                raise sqlite3.OperationalError("Testmarker")
+
+        monkeypatch.setattr(quarantine, "_block", block)
+
+        def after_rollback(pool_conn, record):
+            if fault in ("commit", "block"):
+                rollbacks.append(
+                    pool_conn.execute(
+                        "SELECT count(*) FROM accounts WHERE active"
+                    ).fetchone()[0]
+                )
+
+        sa.event.listen(sa.pool.StaticPool, "checkin", after_rollback)
+
+        def verify_report(report):
+            checks.append(report.blocked_accounts)
+            check()
+            if fault == "exception":
+                raise quarantine.QuarantineError("Abbruch")
+            return False
+
+        try:
+            with (
+                pytest.raises(quarantine.QuarantineError),
+                controller.restore_fixture(db, importer=copy, verify=verify_report),
+            ):
+                pytest.fail("Teilübergabe")
+        finally:
+            sa.event.remove(sa.pool.StaticPool, "checkin", after_rollback)
+        assert checks == ([2] if fault in ("verify", "exception") else [])
+        assert rollbacks == ([2] if fault in ("commit", "block") else [])
+        check()
