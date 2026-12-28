@@ -270,3 +270,7 @@ Der erste Prüfversuch brach vor dem Dump ab. Das temporäre Prüfskript sortier
 ### DEV · 28.12.2026 · Rechte nach einem Schemarückweg
 
 Im [PostgreSQL-Labor](docs/TESTING.md#konkurrierender-rechteentzug-und-schemarückweg) wartete die zweite Verwaltungsanfrage nachweislich auf den Commit des Rechteentzugs und scheiterte danach mit 401. Der ältere, vollständig geprüfte Datenstand enthielt dagegen noch die frühere Administratorrolle. Der Entzug fand erst nach der Sicherung statt. Das ist eine zeitliche Grenze des Wiederherstellungspunkts. Leere Sitzungstabellen verhindern allein keine erneute Anmeldung mit alten Rechten. Das Ziel blieb isoliert. Vor einer Freigabe müssen spätere Änderungen zuverlässig abgeglichen werden.
+
+### DEV · Quarantäneprüfung und temporärer SQLite-Bereich
+
+Im ersten Lauf von `tests/test_quarantine.py` wurden die gültige Testquelle und der Versuch zum Transaktionsabbruch zu früh abgewiesen. Nach der Schemaerstellung durch SQLAlchemy meldete `PRAGMA database_list` neben main auch temp. Die Prüfung erwartete ausschließlich main. Sie akzeptiert jetzt zusätzlich die Kombination aus main und temp ohne Dateinamen und kopiert nur main. Eine ausdrücklich angehängte weitere Speicherdatenbank bleibt ausgeschlossen. Alle fünf Fälle bestanden anschließend, einschließlich des Fehlers beim zweiten Konto und des beobachteten Rollbacks. Der Nachweis betrifft das isolierte SQLite-Testmodell.
