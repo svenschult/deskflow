@@ -256,3 +256,9 @@ In der neuen Linux-Testumgebung ließ sich das Hauptfenster über den Quellpfad 
 ## TLS-Testaufbau bei der Paketabnahme
 
 Der erste lokale Positivtest scheiterte schon beim Handshake. Die Gegenprüfung mit dem Python-Standardkontext meldete die fehlende Schlüsselnutzung der künstlichen CA. Mit `keyUsage=critical,keyCertSign,cRLSign` wie im vorhandenen Labormuster gelang die Verbindung. Beim Aufbau des Ablaufzeitfalls verwarf OpenSSL 3.5.10 die Angabe `-days -1`. Erst explizite Gültigkeitsgrenzen am 1. und 2. Januar 2020 erzeugten den gewünschten abgelaufenen Testnachweis. Die korrigierte [Loopback-Prüfung](docs/TESTING.md#tls-auf-loopback) benötigte keine Änderung am Client und keine Abschaltung der Zertifikatsprüfung.
+
+### DEV · 28.12.2026 · Start und Rückweg im PostgreSQL-Labor
+
+Der erste Start von PostgreSQL 18.7 scheiterte nach dem Binden der Loopback-Adresse. Die Cloud verweigerte das Erstellen des Unix-Sockets. Für diesen temporären Cluster genügte es, Unix-Sockets abzuschalten und die von den Servertests verlangte Adresse 127.0.0.1 beizubehalten. Eine SQL-Verbindung bestätigte die Bindung. Beide [Laborläufe](docs/TESTING.md#postgresql-18-im-isolierten-linux-labor-am-28122026) bestanden alle 21 Servertests.
+
+Der absichtliche Tabellenkonflikt in Revision 0002 war ein Negativtest. PostgreSQL nahm die unvollständige Änderung zurück. Nach einer erfolgreichen Migration sperrt DeskFlow dagegen den Downgrade. Für einen Versionswechsel bleibt daher ein separat geprüfter Rückweg aus einer Sicherung erforderlich. Im Labor trat kein DeskFlow-Fehler auf.
