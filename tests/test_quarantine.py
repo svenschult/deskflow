@@ -286,3 +286,88 @@ def test_restore_barrier_failure(source, fault, monkeypatch):
         assert checks == ([2] if fault in ("verify", "exception") else [])
         assert rollbacks == ([2] if fault in ("commit", "block") else [])
         check()
+
+
+def test_plan_only(source):
+    import hashlib
+
+    from deskflow.permissions import BASE, STAFF
+    from deskflow.server.restore import Confirmation, Decision, Plan, RestoreController
+
+    db, headers, pw, _ = source
+    controller = RestoreController()
+    a = Decision(1, "alpha", "aktiv", (STAFF,), tuple(sorted(BASE | ROLES[STAFF])))
+    b = Decision(2, "beta", "gelöscht")
+    plan = Plan(hashlib.sha256(db.serialize()).hexdigest(), "a" * 32, 3, (a, b))
+    expected = Confirmation(plan.run, 3, plan.checksum())
+    assert controller.check_plan(db, expected=expected, load=lambda: plan) == plan
+    with TestClient(controller.api) as client:
+        assert client.get("/api/v1/users", headers=headers).status_code == 503
+        assert (
+            client.post(
+                "/api/v1/login", json={"username": "alpha", "password": pw}
+            ).status_code
+            == 503
+        )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "missing",
+        "stale",
+        "run",
+        "snapshot",
+        "hash",
+        "gap",
+        "duplicate",
+        "identity",
+        "unknown",
+        "deleted_rights",
+        "admin",
+        "rights",
+        "adapter",
+    ],
+)
+def test_plan_rejected(source, case):
+    import hashlib
+    from dataclasses import replace
+
+    from deskflow.server.restore import Confirmation, Decision, Plan, RestoreController
+
+    db, headers, _, _ = source
+    a, b = Decision(1, "alpha", "gesperrt"), Decision(2, "beta", "gelöscht")
+    plan = Plan(hashlib.sha256(db.serialize()).hexdigest(), "a" * 32, 3, (a, b))
+    variants = {
+        "gap": (a,),
+        "duplicate": (a, a),
+        "identity": (a, replace(b, username="alpha")),
+        "unknown": (a, replace(b, status="ungeklärt")),
+        "deleted_rights": (a, replace(b, roles=(ADMIN,))),
+        "admin": (replace(a, status="aktiv", roles=(ADMIN,)), b),
+        "rights": (replace(a, status="aktiv", roles=("Mitarbeiter",)), b),
+    }
+    plan = replace(
+        plan,
+        decisions=variants.get(case, plan.decisions),
+        snapshot="0" * 64 if case == "snapshot" else plan.snapshot,
+    )
+    expected = Confirmation(
+        "b" * 32 if case == "run" else plan.run,
+        4 if case == "stale" else 3,
+        "0" * 64 if case == "hash" else plan.checksum(),
+    )
+
+    def load():
+        if case == "adapter":
+            raise ValueError("Testmarker")
+        return plan
+
+    controller = RestoreController()
+    with pytest.raises(quarantine.QuarantineError) as error:
+        controller.check_plan(
+            db, expected=None if case == "missing" else expected, load=load
+        )
+    assert error.value.__context__ is None
+    with TestClient(controller.api) as client:
+        assert client.get("/api/v1/users", headers=headers).status_code == 503
