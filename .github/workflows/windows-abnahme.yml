@@ -1,0 +1,48 @@
+name: Einmalige Windows-Teilprüfung
+"on":
+  push:
+    branches: [test/windows-abnahme-ci]
+
+permissions:
+  contents: read
+
+jobs:
+  abnahme:
+    if: github.repository == 'svenschult/deskflow' && !github.event.repository.private && (github.event.created || github.event.before == '732d761c90ed72f00ee233ce4cb6fa26974814a5') && github.run_attempt == 1
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PIP_NO_CACHE_DIR: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+      - name: Wheel bauen, getrennt installieren und prüfen
+        shell: python
+        env:
+          DESKFLOW_RUNNER: ${{ runner.environment }}
+        run: |
+          import os, subprocess, sys, tempfile
+          from pathlib import Path
+          root = Path.cwd()
+          os.environ.pop("DESKFLOW_TEST_URL", None)
+          os.environ.pop("DESKFLOW_TEST_AGE_BIN", None)
+          os.environ.pop("PYTHONPATH", None)
+          with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+              work = Path(tmp)
+              subprocess.run([sys.executable, "-m", "venv", work / "env"], check=True)
+              python = work / "env/Scripts/python.exe"
+              def run(*args):
+                  subprocess.run([python, *args], cwd=work, check=True)
+              run("-m", "pip", "wheel", "--no-deps", str(root))
+              wheel, = work.glob("deskflow-*.whl")
+              run("-m", "pip", "install", wheel.name + "[server,dev]")
+              run("-m", "pip", "check")
+              run("-I", root / "tools/windows_abnahme.py", wheel)
+              run("-m", "pytest", "-q", "-rs", root / "tests", "--override-ini", "pythonpath=" + str(root))
