@@ -1,6 +1,8 @@
 # Änderungsprotokoll
 
-## v0.4.0-dev.1 – Entwicklungsvorabversion
+## v0.4.0 – Regulärer Portfolio-Release
+
+Gegenüber `v0.4.0-dev.1` ändern sich nur Paketversion und Dokumentation. Die folgenden Änderungen beziehen sich auf den Vergleich mit v0.3.0.
 
 Nur für isolierte Tests mit fiktiven Daten. Die [Freigabegrenzen](docs/RELEASE_VORBEREITUNG.md) gelten weiterhin.
 

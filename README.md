@@ -8,7 +8,7 @@ Das Projekt dient dazu, Kenntnisse in Python, Datenbanken, REST-Schnittstellen, 
 
 ## Aktueller Entwicklungsstand
 
-**DeskFlow v0.4.0-dev.1 ist nicht für den Produktivbetrieb freigegeben.** Die [Entwicklungsversion](docs/RELEASE_VORBEREITUNG.md) (Python-Paket `0.4.0.dev1`) ist ausschließlich für Entwicklung und Tests mit fiktiven Daten vorgesehen. Sie umfasst den lokalen Einzelplatz und den optionalen Mehrbenutzerbetrieb.
+**DeskFlow v0.4.0 ist ein regulärer Portfolio-Release für isolierte Tests mit fiktiven Daten.** Das Python-Paket `0.4.0` umfasst den lokalen Einzelplatz und den optionalen Mehrbenutzerbetrieb. Für den Produktivbetrieb fehlt die [Betriebsfreigabe](docs/RELEASE_VORBEREITUNG.md).
 
 Die [Datenschutzmatrix](docs/DATENSCHUTZMATRIX.md) beschreibt lokale und serverseitige Daten, Zugriffsrechte und offene Betreiberentscheidungen.
 

@@ -1,18 +1,26 @@
-# DeskFlow v0.4.0-dev.1 – Entwicklungsvorabversion
+# DeskFlow v0.4.0 – regulärer Portfolio-Release
 
-**Nicht produktiv einsetzen.** Nur für isolierte Versuche mit fiktiven Daten. Der Kandidat verbindet Main `60682867` und den Entwicklungsstand `b7f47521`. Die Versionsangabe im Python-Paket lautet `0.4.0.dev1`.
+**Nur für isolierte Tests mit fiktiven Daten. Keine Produktivfreigabe.** Grundlage ist der unveränderte Anwendungscode von [Main am 30.12.2026](https://github.com/svenschult/deskflow/commit/8f1668b953580edb9dc0841d97d171b4f9486d75). Gegenüber dem Entwicklungspaket ändern sich nur die Paketversion auf `0.4.0` und die Dokumentation.
 
-Vor dem Zusammenführen bestanden unter Linux 316 von 316 synthetischen Tests mit age. Auf dem [Windows-Standardrunner](https://github.com/svenschult/deskflow/actions/runs/52255559762/job/161596703754) bestanden 273 von 273 ausgeführten Tests. Für 43 weitere Fälle fehlte eine geprüfte Windows-Version von age. Das damalige Wheel 0.3.0 bestand den Vergleich aller 44 Paketdateien, die Prüfung des Desktop-Einstiegs und den Test des nativen Anmeldespeichers einschließlich Bereinigung. Diese Ergebnisse gelten für die jeweiligen Vorstände.
+## Prüfstand
 
-Offen bleiben die unabhängige aktuelle Identitäts- und Rechtequelle, eine dauerhafte Zugriffssperre beim Import und die Betreiberfreigabe. Der Prüfplan öffnet kein Ziel. Auch Windows mit age, sichtbare GUI-Bedienung, vollständige Wiederherstellung mit sicherem Wiederanlauf und TLS im Zielbetrieb stehen aus.
+Unter Linux bestanden mit dem getrennt installierten Wheel `0.4.0` alle 316 synthetischen Tests einschließlich age 1.4.0. Eine bekannte Starlette-Warnung zum TestClient blieb bestehen. Alle 44 Paketdateien stimmten mit den Quellen überein. Der Desktop startete und schloss mit Qt offscreen in einem isolierten Testprofil.
+
+### Windows-Prüfung der Vorversion
+
+Am 30.12.2026 hat Sven den Stand `8f1668b953580edb9dc0841d97d171b4f9486d75` als **0.4.0.dev1** in einem separaten Windows-Checkout frisch installiert. `pip check` meldete keine Probleme. In der sichtbaren Desktop-Oberfläche legte er eine Testaufgabe ohne Fälligkeit an. Nach regulärem Schließen und Neustart waren dieselbe offene Aufgabe und die angeheftete Navigation weiterhin sichtbar. Der Versuch verwendete ausschließlich isolierte SQLite- und INI-Daten. Er deckt weder ein normales Benutzerprofil noch Serverbetrieb oder Wiederherstellung ab. Das Paket **0.4.0** wurde damit nicht unter Windows geprüft.
+
+Im früheren Entwicklungsstand bestanden unter Linux 316 von 316 synthetischen Tests mit age. Auf dem [Windows-Standardrunner](https://github.com/svenschult/deskflow/actions/runs/52255559762/job/161596703754) bestanden 273 von 273 ausgeführten Tests. Für 43 weitere Fälle fehlte eine geprüfte Windows-Version von age. Das damalige Wheel 0.3.0 bestand den Vergleich aller 44 Paketdateien, die Prüfung des Desktop-Einstiegs und den Test des nativen Anmeldespeichers einschließlich Bereinigung. Diese Ergebnisse gelten für die jeweils geprüften Versionen.
+
+Offen bleiben die unabhängige aktuelle Identitäts- und Rechtequelle, eine dauerhafte Zugriffssperre beim Import und die Betreiberfreigabe. Der Prüfplan öffnet kein Ziel. Auch Windows mit age, die sichtbare Bedienprüfung des Pakets 0.4.0, vollständige Wiederherstellung mit sicherem Wiederanlauf und TLS im Zielbetrieb stehen aus.
 
 ## Vergleichsstände
 
 - **Historische Basis der ersten Paketprüfung:** [`feat/terminfilter` bei `251311a011052783dd3a33889a479550d44a3de2`](https://github.com/svenschult/deskflow/commit/251311a011052783dd3a33889a479550d44a3de2). Der GitHub-Zweig zeigte beim Abgleich auf diesen Commit. Für Wiederholungen die feste Kennung verwenden.
-- **Letzte reguläre Veröffentlichung:** [v0.2.0](https://github.com/svenschult/deskflow/releases/tag/v0.2.0) bei `e96e73e`. Bereits die danach veröffentlichte [Vorabversion v0.3.0](https://github.com/svenschult/deskflow/releases/tag/v0.3.0) brachte die getrennte Serveranmeldung, Rollenverwaltung, das geschützte Backend, das Glasdesign und die korrigierte Rückkehr zum Arbeitsbereich.
+- **Vorheriger regulärer Release:** [v0.2.0](https://github.com/svenschult/deskflow/releases/tag/v0.2.0) bei `e96e73e`. Bereits die danach veröffentlichte [Vorabversion v0.3.0](https://github.com/svenschult/deskflow/releases/tag/v0.3.0) brachte die getrennte Serveranmeldung, Rollenverwaltung, das geschützte Backend, das Glasdesign und die korrigierte Rückkehr zum Arbeitsbereich.
 - **Ursprüngliches Audit:** Der Tag `v0.3.0` verweist auf denselben Quellstand wie die [ursprüngliche Prüfung](ENTWICKLUNGSROADMAP.md) mit 63 Tests, Commit `7b38912175bf783d3daea79e00afd81f0fe4c5ac`. Die erste Paketprüfung folgt 23 Commits später. Die historischen Laborberichte gelten für den jeweils damaligen Stand.
 
-## Neu seit der Vorabversion
+## Änderungen seit v0.3.0
 
 - Lokale Aufgaben lassen sich nach Status und Fälligkeit filtern, Termine nach Kalendertag. Die Auswahl folgt der sichtbaren ID. Zu lange Titel bleiben zur Korrektur erhalten. Mail- und Ticketübersichten laden weniger Daten.
 - Speicherfehler und Sitzungsverlust sperren geschützte Ansichten. Unklare Schreibausgänge bleiben sichtbar. Beim freiwilligen Verlassen oder Rollenwechsel schützt eine Rückfrage geänderte Einstellungen beziehungsweise Rechte. Sicherheitsereignisse sperren sofort. Einzelheiten stehen unter [DF-004 bis DF-009](../KNOWN_ISSUES.md).
@@ -45,7 +53,7 @@ Vor der Installation bei abweichendem Commit abbrechen. Der Einzelplatz benötig
 
 ## Paketidentität und Rückweg
 
-1. **Version prüfen.** Der Desktop liest die installierten Metadaten. Für diesen Kandidaten muss die Version aus [pyproject.toml](../pyproject.toml) mit `0.4.0.dev1` im installierten Wheel übereinstimmen.
+1. **Version prüfen.** Der Desktop liest die installierten Metadaten. Für diesen Kandidaten muss die Version aus [pyproject.toml](../pyproject.toml) mit `0.4.0` im installierten Wheel übereinstimmen.
 2. **Paket eindeutig zuordnen.** Der Linux-Vergleich aller 40 Paketdateien wurde nach `5eedf78` für `251311a` wiederholt. Beide Builds melden 0.3.0. Für den freigegebenen Paketstand aus sauberem Quellbaum neu bauen. Commit, Werkzeugstände, aufgelöste Abhängigkeiten und SHA-256 festhalten. Module, Bilder, Symbol und Einstiegspunkte mit dem Quellstand vergleichen. Das Wheel in einer frischen Umgebung außerhalb des Quellbaums starten. Beim [Serverpaket](DEPLOYMENT.md) Archiv, Abbild und laufende Version getrennt vergleichen. Eine erfolgreiche Statusantwort verdeckte früher einen veralteten Container.
 3. **Rückweg vor dem Update erproben.** Vorversion samt Abhängigkeiten, Konfiguration und passendem Schema getrennt aufbewahren. Ohne geprüfte Wiederherstellung keine bestehenden Daten übernehmen. Bei Abweichungen Schreibzugriffe stoppen, fehlerhaften Stand isolieren und die Vorversion mit dem zugehörigen Testbestand auf leerem Ziel starten. Keine ältere Anwendung auf ein neueres Schema ansetzen. Datenvergleich, Neuanmeldung und gesperrte Altsitzungen protokollieren. Bei ungeklärtem Datenverlust bleibt die Freigabe gesperrt.
 
@@ -53,7 +61,7 @@ Für jede offene Prüfung Commit, Paketprüfsumme, Umgebung, Prüfer, Ergebnis u
 
 ### Laborabnahme für den Wiederanlauf bleibt offen
 
-Erst nach gesonderter Freigabe durchführen. Bisher wurde ausschließlich der [Rundlauf im Arbeitsspeicher](SICHERUNGSKONZEPT.md#rundlauf-mit-getrenntem-testziel) geprüft. Es wurde kein Labor eingerichtet.
+Die vollständige Wiederanlaufprüfung erfordert eine gesonderte Freigabe. Der [Rundlauf im Arbeitsspeicher](SICHERUNGSKONZEPT.md#rundlauf-mit-getrenntem-testziel) und die [isolierten PostgreSQL-Versuche](TESTING.md) belegen einzelne Schritte mit fiktiven Daten.
 
 - [ ] Isoliertes Windows- und PostgreSQL-Labor mit zwei fiktiven Profilen, getrennten Rollen, Testzertifikaten und Testschlüsseln vorbereiten. Keine Produktionszugänge oder echte Daten verwenden.
 - [ ] Neuinstallation, Anmeldespeicher, Rechteentzug und TLS prüfen. Falscher Hostname, unbekannte Zertifikatskette und fehlende Freigabe müssen den Zugriff verhindern.
